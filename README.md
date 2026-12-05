@@ -1,46 +1,46 @@
 # harness
 
-[日本語](README.ja.md)
+[English](README.en.md)
 
-A set of commands and skills for developing with Claude Code.
+Claude Codeで開発するための、コマンドとスキルの集まりです。
 
-## Requirements
+## 前提
 
-- Claude Code is the only runtime
-- The only dependencies are bash, jq, and standard commands
+- 実行環境は、Claude Codeだけです
+- 依存は、bash、jq、標準のコマンドだけです
 
-## Principles
+## 原則
 
-- Protect safety with mechanisms. Do not let the model decide what is allowed
-- Make what must happen every time a mechanism. Do not ask for it in prose
-- Put procedures in commands and norms in AGENTS.md
-- Keep what is read every time to a minimum
-- Do by machine what a machine can do. Do not add rules in prose
-- Skills used for development live in harness. General-purpose skills live in [skills](https://github.com/knk1313/skills)
+- 安全は仕組みで守る。やってよいかを、モデルに判断させない
+- 毎回起きてほしいことは、仕組みにする。文章で頼まない
+- 手順はコマンドに、規範はAGENTS.mdに置く
+- 毎回読ませるものは、最小にする
+- 機械でできることは、機械で行う。ルールを文章で増やさない
+- 開発に使うスキルはharnessに置く。汎用のスキルは、[skills](https://github.com/knk1313/skills)に置く
 
-## Install
+## 入れ方
 
 ```text
 /plugin marketplace add knk1313/harness
 /plugin install harness@harness
 ```
 
-## Commands
+## コマンド
 
-Call a command with the `/harness:` prefix.
+コマンドは `/harness:` を付けて呼びます。
 
-| Command | What it does |
+| コマンド | 内容 |
 | --- | --- |
-| `/harness:setup` | Adds the missing base files (AGENTS.md, CLAUDE.md, .gitignore, Issue and PR templates) and the permission rules |
-| `/harness:publish` | Runs the pre-release audit, the secret scan, file setup, README proofreading, and the GitHub settings |
+| `/harness:setup` | 足りない土台のファイル（AGENTS.md、CLAUDE.md、.gitignore、Issue・PRのテンプレート）と、権限のルールを足す |
+| `/harness:publish` | 公開前の点検、秘密情報の検査、ファイルの整備、READMEの校正、GitHubの設定を進める |
 
-## Layout
+## 構成
 
-| Path | Contents |
+| 場所 | 中身 |
 | --- | --- |
-| `commands/` | Command procedures |
-| `scripts/` | Scripts the commands call |
-| `templates/` | Files the commands fill in and place |
-| `tests/` | Contract tests for the scripts and templates |
-| `references/` | Material the commands read only when needed |
-| `hooks/` | Processes that must always run |
+| `commands/` | コマンドの手順 |
+| `scripts/` | コマンドが呼ぶスクリプト |
+| `templates/` | コマンドが埋めて置くファイル |
+| `tests/` | スクリプトとひな型の契約のテスト |
+| `references/` | コマンドが必要なときだけ読む資料 |
+| `hooks/` | 必ず動く処理 |

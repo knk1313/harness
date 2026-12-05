@@ -239,8 +239,8 @@ check "the Conventions section still requires Japanese commit messages" 'sed -n 
 check "the repository AGENTS.md carries the same Conventions section as the template" '[ "$(sed -n "/^## Conventions/,\$p" "$agents")" = "$(sed -n "/^## Conventions/,\$p" "$root/AGENTS.md")" ]'
 check "every section heading of the AGENTS.md template is ASCII" '! LC_ALL=C grep -q "^## .*[^ -~]" "$agents"'
 check "the repository AGENTS.md carries the same Git section as the template" '[ "$(gitsec "$agents")" = "$(gitsec "$root/AGENTS.md")" ]'
-check "the README is English and README.ja.md exists" 'grep -q "^A set of commands" "$root/README.md" && [ -f "$root/README.ja.md" ]'
-check "each README links to the other" 'grep -q "README.ja.md" "$root/README.md" && grep -q "README.md" "$root/README.ja.md"'
+check "the README is Japanese and README.en.md is the English version" 'grep -q "コマンドとスキルの集まり" "$root/README.md" && grep -q "^A set of commands" "$root/README.en.md" && [ ! -e "$root/README.ja.md" ]'
+check "each README links to the other" 'grep -q "README.en.md" "$root/README.md" && grep -q "(README.md)" "$root/README.en.md"'
 
 check "the setup procedure tells the user to open the repository once and trust it" 'grep -qi "trust it" "$setupmd"'
 

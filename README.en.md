@@ -1,0 +1,46 @@
+# harness
+
+[日本語](README.md)
+
+A set of commands and skills for developing with Claude Code.
+
+## Requirements
+
+- Claude Code is the only runtime
+- The only dependencies are bash, jq, and standard commands
+
+## Principles
+
+- Protect safety with mechanisms. Do not let the model decide what is allowed
+- Make what must happen every time a mechanism. Do not ask for it in prose
+- Put procedures in commands and norms in AGENTS.md
+- Keep what is read every time to a minimum
+- Do by machine what a machine can do. Do not add rules in prose
+- Skills used for development live in harness. General-purpose skills live in [skills](https://github.com/knk1313/skills)
+
+## Install
+
+```text
+/plugin marketplace add knk1313/harness
+/plugin install harness@harness
+```
+
+## Commands
+
+Call a command with the `/harness:` prefix.
+
+| Command | What it does |
+| --- | --- |
+| `/harness:setup` | Adds the missing base files (AGENTS.md, CLAUDE.md, .gitignore, Issue and PR templates) and the permission rules |
+| `/harness:publish` | Runs the pre-release audit, the secret scan, file setup, README proofreading, and the GitHub settings |
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `commands/` | Command procedures |
+| `scripts/` | Scripts the commands call |
+| `templates/` | Files the commands fill in and place |
+| `tests/` | Contract tests for the scripts and templates |
+| `references/` | Material the commands read only when needed |
+| `hooks/` | Processes that must always run |
