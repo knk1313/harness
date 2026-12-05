@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/../lib.sh"
+tpl="$root/templates/setup/settings.json"
+template="$root/templates/setup/AGENTS.md"
+repo="$root/AGENTS.md"
+
+section() { awk -v h="## $2" '$0==h{f=1;next} /^## /{f=0} f' "$1"; }
+
+git_subcommands() {
+  jq -r ".permissions.$1[]|select(startswith(\"Bash(git \"))|sub(\"^Bash\\\\(git \";\"\")|split(\" \")[0]" "$tpl" | sort -u
+}
+
+for layer in allow ask; do
+  for sub in $(git_subcommands $layer); do
+    it "the Git section names git $sub, which settings.json puts in $layer" 'section "$template" Git | grep -q "\`$sub\`"'
+  done
+done
+it "the Git section says the settings win over the text" 'section "$template" Git | grep -q "settings win"'
+it "the Git section does not tell the AI to avoid git altogether" '! grep -q "Do not operate git" "$template"'
+it "the Git section keeps push and PR creation behind a human" 'section "$template" Git | grep -q "unless a human asks"'
+
+for limit in bypassPermissions "git -C" untrusted head; do
+  it "the Permissions section names the limit: $limit" 'section "$template" Permissions | grep -q "$limit"'
+done
+
+it "the Conventions section requires Japanese commit messages" 'section "$template" Conventions | grep -q "Japanese"'
+for name in Git Conventions; do
+  it "the repository AGENTS.md has the same $name section as the template" \
+    '[ "$(section "$template" $name)" = "$(section "$repo" $name)" ]'
+done
+
+it "every Markdown file stays within 10,000 characters" \
+  '[ -z "$(find "$root" -name "*.md" -not -path "*/.git/*" -print0 | xargs -0 wc -m | awk "\$2!=\"total\" && \$1>10000")" ]'
+it "README.md and README.en.md link to each other" \
+  'grep -q "README.en.md" "$root/README.md" && grep -q "(README.md)" "$root/README.en.md"'
+it "the setup procedure tells the user to open the repository once and trust it" \
+  'grep -qi "trust it" "$root/commands/setup.md"'
+
+finish

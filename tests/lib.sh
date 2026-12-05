@@ -1,0 +1,18 @@
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+pass=0
+fail=0
+
+it() {
+  if eval "$2"; then pass=$((pass + 1)); else fail=$((fail + 1)); printf 'FAIL: %s\n' "$1"; fi
+}
+
+finish() {
+  printf '%s passed, %s failed\n' "$pass" "$fail"
+  [ "$fail" = 0 ]
+}
+
+tmpdir() {
+  _tmp=$(mktemp -d)
+  trap 'rm -rf "$_tmp"' EXIT
+  echo "$_tmp"
+}
