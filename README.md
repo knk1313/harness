@@ -1,6 +1,6 @@
 # harness
 
-Claude Codeで開発するための、コマンドの集まりです。知識は[skills](https://github.com/knk1313/skills)にあります。
+Claude Codeで開発するための、コマンドとスキルの集まりです。
 
 ## 前提
 
@@ -14,7 +14,7 @@ Claude Codeで開発するための、コマンドの集まりです。知識は
 - 手順はコマンドに、規範はAGENTS.mdに置く
 - 毎回読ませるものは、最小にする
 - 機械でできることは、機械で行う。ルールを文章で増やさない
-- 知識はskillsに置き、harnessには置かない
+- 開発に使うスキルはharnessに置く。汎用のスキルは、[skills](https://github.com/knk1313/skills)に置く
 
 ## 入れ方
 
