@@ -2,7 +2,7 @@
 
 このファイルは、このリポジトリで動くAIコーディングエージェント（Claude Code、OpenAI Codexなど）が共通で参照する**禁止事項と最低限のチェック**を集めた索引である。
 
-- **Claude Code**：ルートの`CLAUDE.md`が`@AGENTS.md`で取り込む
+- **Claude Code**：`.claude/CLAUDE.md`が`@../AGENTS.md`で取り込む
 - **OpenAI Codex**：ルートの`AGENTS.md`を直接読み込む
 
 本ファイルは、AIが**コードを書く・直す・出す**ときに踏み外してはいけない事項に絞る。
