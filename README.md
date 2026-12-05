@@ -1,5 +1,7 @@
 # harness
 
+[English](README.en.md)
+
 Claude Codeで開発するための、コマンドとスキルの集まりです。
 
 ## 前提
@@ -29,7 +31,7 @@ Claude Codeで開発するための、コマンドとスキルの集まりです
 
 | コマンド | 内容 |
 | --- | --- |
-| `/harness:setup` | 足りない土台のファイル（AGENTS.md、CLAUDE.md、.gitignore、Issue・PRのテンプレート）を足す |
+| `/harness:setup` | 足りない土台のファイル（AGENTS.md、CLAUDE.md、.gitignore、Issue・PRのテンプレート）と、権限のルールを足す |
 | `/harness:publish` | 公開前の点検、秘密情報の検査、ファイルの整備、READMEの校正、GitHubの設定を進める |
 
 ## 構成
@@ -37,7 +39,8 @@ Claude Codeで開発するための、コマンドとスキルの集まりです
 | 場所 | 中身 |
 | --- | --- |
 | `commands/` | コマンドの手順 |
-| `scripts/` | コマンドが呼ぶ、読み取りだけのスクリプト |
+| `scripts/` | コマンドが呼ぶスクリプト |
 | `templates/` | コマンドが埋めて置くファイル |
+| `tests/` | スクリプトとひな型の契約のテスト |
 | `references/` | コマンドが必要なときだけ読む資料 |
-| `hooks/` | 必ず動く処理と、止める処理 |
+| `hooks/` | 必ず動く処理 |

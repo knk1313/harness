@@ -1,68 +1,67 @@
 # AGENTS.md
 
-このファイルは、このリポジトリで動くAIコーディングエージェント（Claude Code、OpenAI Codexなど）が共通で参照する**禁止事項と最低限のチェック**を集めた索引である。
+An index of the **prohibitions and minimum checks** shared by the AI coding agents that work in this repository (Claude Code, OpenAI Codex, and others). It covers only what an AI must not get wrong when **writing, fixing, or shipping code**.
 
-- **Claude Code**：`.claude/CLAUDE.md`が`@../AGENTS.md`で取り込む
-- **OpenAI Codex**：ルートの`AGENTS.md`を直接読み込む
+- **Claude Code**: `.claude/CLAUDE.md` imports it with `@../AGENTS.md`
+- **OpenAI Codex**: reads the root `AGENTS.md` directly
 
-本ファイルは、AIが**コードを書く・直す・出す**ときに踏み外してはいけない事項に絞る。
+## Overview
 
-## プロジェクト概要
+See `README.md` (tech stack, directory layout).
 
-`README.md`を参照（技術スタック・ディレクトリ構成）。
+## Commands
 
-## コマンド
+Work from the repository root.
 
-作業はリポジトリのルートで行う。
-
-| 用途 | コマンド |
+| Purpose | Command |
 | --- | --- |
-| スクリプトの文法 | `for f in scripts/*/*.sh; do bash -n "$f"; done` |
-| JSONの検証 | `for f in .claude-plugin/*.json templates/publish/*.json; do jq empty "$f"; done` |
-| YAMLの検証 | `ruby -ryaml -e 'ARGV.each { \|f\| YAML.load_file(f) }' templates/publish/dependabot.yml` |
-| プラグインの検証 | `claude plugin validate .` |
-| コマンドを試す | 空のリポジトリで `/harness:setup`、`/harness:publish` を実行する |
+| Script syntax | `for f in scripts/*/*.sh tests/*.sh tests/*/*.sh; do bash -n "$f"; done` |
+| JSON validity | `for f in .claude-plugin/*.json templates/*/*.json; do jq empty "$f"; done` |
+| YAML validity | `ruby -ryaml -e 'ARGV.each { \|f\| YAML.load_file(f) }' templates/publish/dependabot.yml` |
+| Tests | `for f in tests/*/*.sh; do bash "$f"; done` |
+| Plugin validation | `claude plugin validate .` |
+| Try the commands | Run `/harness:setup` and `/harness:publish` in an empty repository |
 
-## 完了の前に確かめる
+## Verify before finishing
 
-「できた」と返答する前に、上の表のテスト・lint・ビルドを実行し、結果を返答に書く。画面を変えたときは、画面を開いて確かめる。実行できなかった検査は、実行できなかったと書く。
+Before replying "done", run the tests, lint, and build from the table above, and write the results in the reply. After changing a screen, open it and check. If a check could not be run, say so.
 
-PRを出す前に、差分を新しい文脈でレビューする（Claude Codeなら`/code-review`。認証や入力の扱いに触れる変更は`/security-review`も）。同じ指摘が繰り返し出るなら、このファイルに決まりとして書き足す。
+Before opening a PR, review the diff in a fresh context (in Claude Code, `/code-review`; for changes that touch auth or input handling, also `/security-review`). If the same finding keeps recurring, add it here as a rule.
 
-## 仕様はテストに書く
+## Specs live in tests
 
-**コードにコメントを書かない**。仕様、前提、トレードオフ（何を選び、何を捨てたか）は、テストに契約（contract）として、正確に細かく書く。
+**Do not write code comments.** Write specs, assumptions, and trade-offs (what was chosen and what was dropped) in tests as contracts, precisely and in detail.
 
-- 実装を選ぶ前に契約を書き、トレードオフは契約に合うほうを選ぶ
-- TDDで進める。振る舞いを足す・変えるときは、先に契約のテストを書いて落ちることを確かめ、それから通るように実装する
-- テストの名前は、満たす条件を文で書く（例：`期限切れのトークンでは401を返す`）
-- 正常系だけでなく、境界値、失敗したときの振る舞い、あえてしないことも契約に入れる
-- 既存のコメントは、触った箇所のものだけ、中身を契約のテストに移してから消す。触っていない箇所のコメントは残す
-- 例外として、ツールが読む記述（shebang、lintや型の検査を止める印、ライセンスの表記、APIリファレンスを生成する元のドキュメント文字列）は書いてよい
+- Write the contract before choosing an implementation; choose the trade-off that fits the contract
+- Work test-first. When adding or changing behavior, write the contract test first, confirm it fails, then implement until it passes
+- Name each test with a sentence stating the condition it satisfies, in English (example: `returns 401 for an expired token`)
+- Put boundaries, failure behavior, and what is deliberately not done into the contract, not only the happy path
+- For existing comments, only in places you touch: move the content into a contract test, then delete the comment. Leave comments in untouched places
+- Exceptions that may be written: text that tools read (shebang, markers that silence lint or type checks, license notices, docstrings that generate API reference)
 
-## git操作
+## Git
 
-**gitを操作しない**。次の操作は、すべて人間が行う。人間が明示的に依頼したときだけ実行する。
+`permissions` in `.claude/settings.json` decide what git commands run; where this text and the settings disagree, the settings win. Do not work around a rule with another spelling such as `git -C`.
 
-- ブランチの作成・切り替え
-- `add`、`commit`、`push`、`merge`、`rebase`、`reset`、`stash`
-- PRの作成
+- Allowed, no prompt: `status`, `diff`, `log`, `branch`, `add`, `commit`, `checkout`, `switch`, `clone`, `fetch`, `pull`, `stash`. Commit in small units, one kind of change per commit
+- Asked, a human approves each time: `push`, `reset`, `rebase`, `merge`, `clean`, `submodule`, `branch -D`, `stash drop`, `stash clear`, and `gh` (including creating a PR)
+- Denied: force push, deleting remote branches, pushing to `main` or `master`, `checkout --` and `checkout .` (they discard changes)
 
-コードの変更は、作業ツリーに残すところまでで止める。状態を確認する読み取り専用のコマンド（`git status`、`git log`、`git diff`など）は実行してよい。
+Do not push or create a PR unless a human asks.
 
-## ドキュメント
+## Documentation
 
-**ドキュメントと既存のコードが食い違うときは、動いているコードを正とする**。
+**When documentation and existing code disagree, the code that runs is right.**
 
-- コードを変えたら、それを説明するドキュメントも同じ変更の中で直す
-- ほかの食い違いは、正しい中身がコードから確かめられ、1つの節に収まるなら、その場で直して返答に書く
-- コードのほうが誤りかもしれないもの、方針や仕様を変えるもの、1つの節を超えるものは直さず、最後の返答で挙げる
-- 情報を増やしすぎない。コードを読めばわかることは書かず、ほかの文書にあることはリンクにする。書き足す前に、古い記述を消せないか見る
-- Markdownの文書は、AGENTS.mdを含め、1ファイル10,000文字以内にする（数え方：UTF-8のロケールで`wc -m`）。新しく超えるなら削るか、ファイルを分けてリンクする。すでに超えているファイルは、触っても文字数を増やさない
+- When you change code, fix the documentation that describes it in the same change
+- For other disagreements, if the correct content can be confirmed from the code and fits in one section, fix it on the spot and say so in the reply
+- If the code may be the wrong one, if the fix changes policy or spec, or if it spans more than one section, do not fix it; list it in the final reply
+- Do not add too much information. Do not write what the code already shows; link to other documents instead. Before adding, check whether an old passage can be deleted
+- Keep each Markdown file, AGENTS.md included, within 10,000 characters (count with `wc -m` in a UTF-8 locale). If a change would newly exceed it, cut or split the file and link. A file already over the limit must not grow when touched
 
-## 規約
+## Conventions
 
-- **コミットメッセージ**：日本語。1行目に`feat:`などの種別prefixを付ける（`feat`、`fix`、`refactor`、`perf`、`chore`、`docs`、`test`、`ci`）。
-- **Issue**：タイトルに種別prefixを付ける。本文は`.github/ISSUE_TEMPLATE/`のテンプレート（`機能追加.md`か`バグ修正.md`）を選び、その見出し構成のまま全項目を埋める。調査タスクは`機能追加.md`を使う。
-- **PR**：`.github/pull_request_template.md`の見出し構成のまま全項目を埋める。
-- **コードのコメント**：書かない（「仕様はテストに書く」の節を参照）。テストの名前、例外として書くコメントやドキュメント文字列は日本語で書く。
+- **Commit messages**: write them in Japanese. Start the first line with a type prefix such as `feat:` (`feat`, `fix`, `refactor`, `perf`, `chore`, `docs`, `test`, `ci`)
+- **Issues**: give the title a type prefix. Pick a template from `.github/ISSUE_TEMPLATE/` (`機能追加.md` or `バグ修正.md`) and fill in every item under its heading structure. Use `機能追加.md` for research tasks
+- **PRs**: fill in every item under the heading structure of `.github/pull_request_template.md`
+- **Code comments**: do not write them (see "Specs live in tests"). Write test names in English. Write the comments and docstrings that are allowed as exceptions in Japanese
