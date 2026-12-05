@@ -48,6 +48,7 @@ Rules cannot stop the following.
 
 - In `bypassPermissions` mode, `ask` is skipped. Do not use it
 - Other spellings such as `git -C . push` do not match a rule and fall back to the default prompt
+- Readers the rules do not name (`head`, `less`, a script) can still open secret files, so the `Read` denies are not a secrets boundary
 - The contents of project code that tests or checks run
 - In an untrusted workspace, `allow` is ignored. Open the repository once and trust it
 

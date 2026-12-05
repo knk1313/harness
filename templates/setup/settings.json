@@ -54,7 +54,13 @@
       "Bash(pip install *)",
       "Bash(uv add *)",
       "Bash(brew *)",
-      "Bash(open *)"
+      "Bash(open *)",
+      "Bash(git branch -d *)",
+      "Bash(git branch --delete *)",
+      "Bash(git branch -f *)",
+      "Bash(git branch --force *)",
+      "Bash(git branch -m *)",
+      "Bash(git branch -M *)"
     ],
     "deny": [
       "Bash(sudo *)",
@@ -103,7 +109,15 @@
       "Read(**/.env)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
-      "Read(**/.netrc)"
+      "Read(**/.netrc)",
+      "Bash(cat *.env)",
+      "Bash(cat */.ssh/*)",
+      "Bash(cat */.aws/*)",
+      "Bash(cat *.netrc)",
+      "Bash(rg *.env)",
+      "Bash(rg */.ssh/*)",
+      "Bash(rg */.aws/*)",
+      "Bash(rg *.netrc)"
     ]
   }
 }

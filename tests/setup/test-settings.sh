@@ -3,6 +3,7 @@ set -u
 root=$(cd "$(dirname "$0")/../.." && pwd)
 tpl="$root/templates/setup/settings.json"
 merge="$root/scripts/setup/merge-settings.sh"
+agents="$root/templates/setup/AGENTS.md"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 pass=0
@@ -174,10 +175,39 @@ bash "$merge" "$repo" --write >/dev/null 2>&1; code=$?
 check "it fails when the existing settings are not JSON" '[ "$code" != 0 ]'
 check "it does not rewrite the file when the existing settings are not JSON" '[ "$(cat "$repo/.claude/settings.json")" = "{ broken" ]'
 
+for shape in '{"permissions":{"allow":"x"}}' '[]' '' '{"permissions":[]}'; do
+  repo=$(newrepo)
+  mkdir -p "$repo/.claude"
+  printf '%s' "$shape" > "$repo/.claude/settings.json"
+  bash "$merge" "$repo" --write >/dev/null 2>&1; code=$?
+  check "it fails on a wrongly shaped existing file: [$shape]" '[ "$code" != 0 ]'
+  check "it leaves a wrongly shaped existing file untouched: [$shape]" '[ "$(cat "$repo/.claude/settings.json")" = "$shape" ]'
+done
+
+while IFS='|' read -r layer rule; do
+  check "${layer} contains ${rule}" 'has "$layer" "$rule"'
+done <<'T'
+deny|Bash(cat *.env)
+deny|Bash(cat */.ssh/*)
+deny|Bash(cat */.aws/*)
+deny|Bash(cat *.netrc)
+deny|Bash(rg *.env)
+deny|Bash(rg */.ssh/*)
+deny|Bash(rg */.aws/*)
+deny|Bash(rg *.netrc)
+ask|Bash(git branch -d *)
+ask|Bash(git branch --delete *)
+ask|Bash(git branch -f *)
+ask|Bash(git branch --force *)
+ask|Bash(git branch -m *)
+ask|Bash(git branch -M *)
+T
+
+check "the AGENTS.md template says other readers are not covered by the Read denies" 'grep -q "head" "$agents"'
+
 bash "$merge" "$work/missing" >/dev/null 2>&1; code=$?
 check "it fails when the repository path does not exist" '[ "$code" != 0 ]'
 
-agents="$root/templates/setup/AGENTS.md"
 setupmd="$root/commands/setup.md"
 check "the AGENTS.md template has a Permissions section" 'grep -q "^## Permissions" "$agents"'
 check "the AGENTS.md template says ask is skipped under bypassPermissions" 'grep -q "bypassPermissions" "$agents"'

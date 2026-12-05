@@ -18,7 +18,7 @@ Work from the repository root.
 | Script syntax | `for f in scripts/*/*.sh tests/*/*.sh; do bash -n "$f"; done` |
 | JSON validity | `for f in .claude-plugin/*.json templates/*/*.json; do jq empty "$f"; done` |
 | YAML validity | `ruby -ryaml -e 'ARGV.each { \|f\| YAML.load_file(f) }' templates/publish/dependabot.yml` |
-| Tests for the settings template | `for f in tests/*/*.sh; do bash "$f"; done` |
+| Tests | `for f in tests/*/*.sh; do bash "$f"; done` |
 | Plugin validation | `claude plugin validate .` |
 | Try the commands | Run `/harness:setup` and `/harness:publish` in an empty repository |
 
