@@ -37,7 +37,8 @@ for f in LICENSE SECURITY.md CONTRIBUTING.md; do
   has "$f" && ok "$f" || na "${f}（OSS にするときだけ）"
 done
 ls .github/ISSUE_TEMPLATE/*.md >/dev/null 2>&1 && ok ".github/ISSUE_TEMPLATE/ ($(ls .github/ISSUE_TEMPLATE | tr '\n' ' '))" || ng ".github/ISSUE_TEMPLATE/"
-has README.en.md && ok "README.en.md" || na "README.en.md（テンプレートなど海外の利用者を見込むときだけ）"
+tr=""; for f in README.ja.md README.en.md; do has "$f" && tr="$tr${tr:+, }$f"; done
+[ -n "$tr" ] && ok "$tr" || na "README translation（README.ja.md か README.en.md。READMEの言語と違う利用者を見込むときだけ）"
 has AGENTS.md || has CLAUDE.md && ok "AGENTS.md / CLAUDE.md" || na "AGENTS.md / CLAUDE.md"
 if has .github/pull_request_template.md; then
   grep -qE '戻し方|How to revert' .github/pull_request_template.md && ok "PR テンプレートに戻し方の節" || na "PR テンプレートに確かめたこと・リスク・戻し方の節がない"
