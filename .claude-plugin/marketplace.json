@@ -1,0 +1,12 @@
+{
+  "name": "harness",
+  "owner": { "name": "knk1313" },
+  "description": "harness を Claude Code プラグインとして配布するマーケットプレイス",
+  "plugins": [
+    {
+      "name": "harness",
+      "source": "./",
+      "description": "Claude Code の開発の仕組み（コマンド、hook、テンプレート）"
+    }
+  ]
+}
