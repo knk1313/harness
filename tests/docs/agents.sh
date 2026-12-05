@@ -10,6 +10,7 @@ git_subcommands() {
   jq -r ".permissions.$1[]|select(startswith(\"Bash(git \"))|sub(\"^Bash\\\\(git \";\"\")|split(\" \")[0]" "$tpl" | sort -u
 }
 
+group "Git の節と settings.json"
 for layer in allow ask; do
   for sub in $(git_subcommands $layer); do
     it "the Git section names git $sub, which settings.json puts in $layer" 'section "$template" Git | grep -q "\`$sub\`"'
@@ -19,16 +20,19 @@ it "the Git section says the settings win over the text" 'section "$template" Gi
 it "the Git section does not tell the AI to avoid git altogether" '! grep -q "Do not operate git" "$template"'
 it "the Git section keeps push and PR creation behind a human" 'section "$template" Git | grep -q "unless a human asks"'
 
+group "Permissions の節"
 for limit in bypassPermissions "git -C" untrusted head; do
   it "the Permissions section names the limit: $limit" 'section "$template" Permissions | grep -q "$limit"'
 done
 
+group "Conventions の節"
 it "the Conventions section requires Japanese commit messages" 'section "$template" Conventions | grep -q "Japanese"'
 for name in Git Conventions; do
   it "the repository AGENTS.md has the same $name section as the template" \
     '[ "$(section "$template" $name)" = "$(section "$repo" $name)" ]'
 done
 
+group "文書全体"
 it "every Markdown file stays within 10,000 characters" \
   '[ -z "$(find "$root" -name "*.md" -not -path "*/.git/*" -print0 | xargs -0 wc -m | awk "\$2!=\"total\" && \$1>10000")" ]'
 it "README.md and README.en.md link to each other" \

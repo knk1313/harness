@@ -9,6 +9,7 @@ audit_with() {
   bash "$audit" "$work/r" 2>/dev/null
 }
 
+group "README の翻訳の判定"
 out=$(audit_with)
 it "without a translated README, the translation line is not-applicable" 'echo "$out" | grep -q -- "-- README translation"'
 out=$(audit_with README.ja.md)

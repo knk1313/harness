@@ -4,6 +4,7 @@ tpl="$root/templates/setup/settings.json"
 
 in_layer() { jq -e --arg r "$2" ".permissions.$1 | index(\$r) != null" "$tpl" >/dev/null 2>&1; }
 
+group "形と重複"
 it "template is valid JSON" 'jq empty "$tpl"'
 it "template has exactly the layers allow, ask, and deny" \
   '[ "$(jq -c "[.permissions|keys[]]|sort" "$tpl")" = "[\"allow\",\"ask\",\"deny\"]" ]'
@@ -14,16 +15,19 @@ it "every rule is a tool name with an optional parenthesized pattern" \
 it "no rule appears twice, in one layer or across layers" \
   '[ "$(jq "[.permissions[][]]|length-(unique|length)" "$tpl")" = 0 ]'
 
+group "入れてはいけないルール"
 it "ask has no bare npx rule, because ask would override the npx tsc allow" \
   '! in_layer ask "Bash(npx *)" && in_layer allow "Bash(npx tsc *)"'
 it "no deny rule hides .env.example" \
   '[ "$(jq "[.permissions.deny[]|select(test(\"example\"))]|length" "$tpl")" = 0 ]'
 
+group "git push"
 it "git push asks by default" 'in_layer ask "Bash(git push *)"'
 for form in "--force*" "* --force*" "-f*" "* -f*" "--delete*" "* --delete*" "* +*" "* :*" "* main" "* master" "*:main" "*:master"; do
   it "git push $form is denied" 'in_layer deny "Bash(git push $form)"'
 done
 
+group "秘密を読む形"
 for reader in cat rg; do
   for target in "*.env" "*/.ssh/*" "*/.aws/*" "*.netrc"; do
     it "$reader of $target is denied" 'in_layer deny "Bash($reader $target)"'
@@ -33,9 +37,11 @@ for secret in "**/.env" "~/.ssh/**" "~/.aws/**" "**/.netrc"; do
   it "Read of $secret is denied" 'in_layer deny "Read($secret)"'
 done
 
+group "find の書き込み系"
 for form in "* -delete*" "* -exec rm*" "* -execdir*" "* -ok*" "* -okdir*" "* -fprint*" "* -fls*" "* -fprintf*"; do
   it "find $form is denied" 'in_layer deny "Bash(find $form)"'
 done
+group "git の変更を捨てる形"
 for form in -D -d --delete -f --force -m -M; do
   it "git branch $form asks" 'in_layer ask "Bash(git branch $form *)"'
 done
@@ -45,6 +51,7 @@ done
 it "git checkout -- and git checkout . are denied" \
   'in_layer deny "Bash(git checkout -- *)" && in_layer deny "Bash(git checkout .)"'
 
+group "主な決めのルール"
 for cmd in sudo eval "sh -c" "bash -c" "chmod 777" "npm publish" nc; do
   it "$cmd is denied" 'in_layer deny "Bash($cmd *)"'
 done

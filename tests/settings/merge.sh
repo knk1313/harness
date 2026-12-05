@@ -6,12 +6,14 @@ work=$(tmpdir)
 
 newrepo() { rm -rf "$work/r"; mkdir -p "$work/r/.claude"; echo "$work/r"; }
 
+group "書き込みなしの実行"
 repo=$(newrepo); rm -r "$repo/.claude"
 out=$(bash "$merge" "$repo" 2>&1); code=$?
 it "without --write, it exits successfully" '[ "$code" = 0 ]'
 it "without --write, it creates no file" '[ ! -e "$repo/.claude/settings.json" ]'
 it "without --write, it lists every rule to add as + layer rule" 'echo "$out" | grep -q "^+ deny Bash(sudo \*)"'
 
+group "--write で書く"
 bash "$merge" "$repo" --write >/dev/null 2>&1
 it "with --write, it creates settings.json from the template" \
   '[ "$(jq -S .permissions "$repo/.claude/settings.json")" = "$(jq -S .permissions "$tpl")" ]'
@@ -20,6 +22,7 @@ bash "$merge" "$repo" --write >/dev/null 2>&1
 it "a second --write leaves the file unchanged" '[ "$(cat "$repo/.claude/settings.json")" = "$before" ]'
 it "after --write, the list of rules to add is empty" '[ -z "$(bash "$merge" "$repo")" ]'
 
+group "既存の設定を残す"
 repo=$(newrepo)
 echo '{"model":"opus","env":{"A":"1"},"permissions":{"allow":["Bash(make *)"],"deny":["Bash(sudo *)","Bash(custom *)"],"defaultMode":"acceptEdits"}}' > "$repo/.claude/settings.json"
 bash "$merge" "$repo" --write >/dev/null 2>&1
@@ -30,6 +33,7 @@ it "it does not duplicate a rule that already exists" '[ "$(jq "[.permissions.de
 it "it puts existing rules before added ones" '[ "$(jq -r ".permissions.deny[0]" "$s")" = "Bash(sudo *)" ]'
 it "it adds the template rules" 'jq -e ".permissions.ask|index(\"Bash(rm *)\")" "$s" >/dev/null'
 
+group "使えない既存の設定とパス"
 for shape in '{ broken' '' '[]' '{"permissions":[]}' '{"permissions":{"allow":"x"}}'; do
   repo=$(newrepo)
   printf '%s' "$shape" > "$repo/.claude/settings.json"
