@@ -59,9 +59,9 @@ Do not push or create a PR unless a human asks.
 - Do not add too much information. Do not write what the code already shows; link to other documents instead. Before adding, check whether an old passage can be deleted
 - Keep each Markdown file, AGENTS.md included, within 10,000 characters (count with `wc -m` in a UTF-8 locale). If a change would newly exceed it, cut or split the file and link. A file already over the limit must not grow when touched
 
-## 規約
+## Conventions
 
-- **コミットメッセージ**：日本語。1行目に`feat:`などの種別prefixを付ける（`feat`、`fix`、`refactor`、`perf`、`chore`、`docs`、`test`、`ci`）。
-- **Issue**：タイトルに種別prefixを付ける。本文は`.github/ISSUE_TEMPLATE/`のテンプレート（`機能追加.md`か`バグ修正.md`）を選び、その見出し構成のまま全項目を埋める。調査タスクは`機能追加.md`を使う。
-- **PR**：`.github/pull_request_template.md`の見出し構成のまま全項目を埋める。
-- **コードのコメント**：書かない（「Specs live in tests」の節を参照）。テストの名前は英語で書く。例外として書くコメントやドキュメント文字列は日本語で書く。
+- **Commit messages**: write them in Japanese. Start the first line with a type prefix such as `feat:` (`feat`, `fix`, `refactor`, `perf`, `chore`, `docs`, `test`, `ci`)
+- **Issues**: give the title a type prefix. Pick a template from `.github/ISSUE_TEMPLATE/` (`機能追加.md` or `バグ修正.md`) and fill in every item under its heading structure. Use `機能追加.md` for research tasks
+- **PRs**: fill in every item under the heading structure of `.github/pull_request_template.md`
+- **Code comments**: do not write them (see "Specs live in tests"). Write test names in English. Write the comments and docstrings that are allowed as exceptions in Japanese
