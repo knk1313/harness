@@ -32,13 +32,13 @@ Before opening a PR, review the diff in a fresh context (in Claude Code, `/code-
 
 ## Git
 
-**Do not operate git.** A human does all of the following. Run them only when a human explicitly asks.
+`permissions` in `.claude/settings.json` decide what git commands run; where this text and the settings disagree, the settings win. Do not work around a rule with another spelling such as `git -C`.
 
-- Creating or switching branches
-- `add`, `commit`, `push`, `merge`, `rebase`, `reset`, `stash`
-- Creating PRs
+- Allowed, no prompt: `status`, `diff`, `log`, `branch`, `add`, `commit`, `checkout`, `switch`, `clone`, `fetch`, `pull`, `stash`. Commit in small units, one kind of change per commit
+- Asked, a human approves each time: `push`, `reset`, `rebase`, `merge`, `clean`, `submodule`, `branch -D`, `stash drop`, `stash clear`, and `gh` (including creating a PR)
+- Denied: force push, deleting remote branches, pushing to `main` or `master`, `checkout --` and `checkout .` (they discard changes)
 
-Stop once the changes are left in the working tree. Read-only commands that inspect state (`git status`, `git log`, `git diff`, and so on) are fine.
+Do not push or create a PR unless a human asks.
 
 ## Permissions
 

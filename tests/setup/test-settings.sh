@@ -41,6 +41,7 @@ allow|Bash(git switch *)
 allow|Bash(git clone *)
 allow|Bash(git fetch *)
 allow|Bash(git pull *)
+allow|Bash(git stash *)
 allow|Bash(rg *)
 allow|Bash(find *)
 allow|Bash(ls *)
@@ -57,6 +58,8 @@ ask|Bash(git rebase *)
 ask|Bash(git merge *)
 ask|Bash(git clean *)
 ask|Bash(git branch -D *)
+ask|Bash(git stash drop *)
+ask|Bash(git stash clear *)
 ask|Bash(git submodule *)
 ask|Bash(export *)
 ask|Bash(kill *)
@@ -214,6 +217,21 @@ check "the AGENTS.md template says ask is skipped under bypassPermissions" 'grep
 check "the AGENTS.md template says other spellings such as git -C fall back to the prompt" 'grep -q "git -C" "$agents"'
 check "the AGENTS.md template says allow is ignored in an untrusted workspace" 'grep -qi "untrusted" "$agents"'
 check "the AGENTS.md template stays within 10,000 characters" '[ "$(wc -m < "$agents")" -le 10000 ]'
+gitsec() { awk '/^## Git/{f=1;next} /^## /{f=0} f' "$1"; }
+check "the AGENTS.md template no longer says never to operate git" '! grep -q "Do not operate git" "$agents"'
+check "the Git section of the AGENTS.md template says the settings win over the text" 'gitsec "$agents" | grep -q "settings win"'
+for sub in $(jq -r '.permissions.allow[]|select(startswith("Bash(git "))|sub("^Bash\\(git ";"")|split(" ")[0]' "$tpl" | sort -u); do
+  check "the Git section of the AGENTS.md template lists the allowed git $sub" 'gitsec "$agents" | grep -q "\`$sub\`"'
+done
+for sub in $(jq -r '.permissions.ask[]|select(startswith("Bash(git "))|sub("^Bash\\(git ";"")|split(" ")[0]' "$tpl" | sort -u); do
+  check "the Git section of the AGENTS.md template lists the asked git $sub" 'gitsec "$agents" | grep -q "\`$sub\`"'
+done
+check "the Git section of the AGENTS.md template mentions deny for force push" 'gitsec "$agents" | grep -qi "force"'
+check "the Git section of the AGENTS.md template says to commit only in separate kinds" 'gitsec "$agents" | grep -qi "kind"'
+check "the repository AGENTS.md carries the same Git section as the template" '[ "$(gitsec "$agents")" = "$(gitsec "$root/AGENTS.md")" ]'
+check "the README is English and README.ja.md exists" 'grep -q "^A set of commands" "$root/README.md" && [ -f "$root/README.ja.md" ]'
+check "each README links to the other" 'grep -q "README.ja.md" "$root/README.md" && grep -q "README.md" "$root/README.ja.md"'
+
 check "the setup procedure tells the user to open the repository once and trust it" 'grep -qi "trust it" "$setupmd"'
 
 printf '%s passed, %s failed\n' "$pass" "$fail"

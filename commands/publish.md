@@ -70,7 +70,7 @@ Check that the README has the following sections, and write what is missing.
 - Usage (from installation to the first run), and the runtime environment
 - If there is a screen, a picture of the latest screen
 - For open source, the license
-- If overseas users are expected, README.en.md
+- If the README is not in the users' language, a translation (`README.ja.md`, `README.en.md`)
 
 When done, proofread the Japanese documents written or changed this time with docs-rules.
 
