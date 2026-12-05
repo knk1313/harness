@@ -41,6 +41,18 @@ group "find の書き込み系"
 for form in "* -delete*" "* -exec rm*" "* -execdir*" "* -ok*" "* -okdir*" "* -fprint*" "* -fls*" "* -fprintf*"; do
   it "find $form is denied" 'in_layer deny "Bash(find $form)"'
 done
+group "許可したコマンドが別のコマンドを動かす・書き出す形"
+for form in "--pre*" "* --pre*"; do
+  it "rg $form is denied" 'in_layer deny "Bash(rg $form)"'
+done
+for cmd in "git diff" "git log"; do
+  for form in "--output*" "* --output*"; do
+    it "$cmd $form is denied" 'in_layer deny "Bash($cmd $form)"'
+  done
+done
+for form in "--no-index*" "* --no-index*"; do
+  it "git diff $form is denied" 'in_layer deny "Bash(git diff $form)"'
+done
 group "git の変更を捨てる形"
 for form in -D -d --delete -f --force -m -M; do
   it "git branch $form asks" 'in_layer ask "Bash(git branch $form *)"'
