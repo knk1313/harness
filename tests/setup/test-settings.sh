@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+set -u
+root=$(cd "$(dirname "$0")/../.." && pwd)
+tpl="$root/templates/setup/settings.json"
+merge="$root/scripts/setup/merge-settings.sh"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+pass=0
+fail=0
+
+ok() { pass=$((pass + 1)); }
+ng() { fail=$((fail + 1)); printf 'FAIL: %s\n' "$1"; }
+check() { if eval "$2"; then ok; else ng "$1"; fi; }
+has() { jq -e --arg r "$2" ".permissions.$1 | index(\$r) != null" "$tpl" >/dev/null 2>&1; }
+lacks() { ! has "$1" "$2"; }
+newrepo() { rm -rf "$work/r"; mkdir -p "$work/r"; echo "$work/r"; }
+
+check "the template parses as JSON" 'jq empty "$tpl" 2>/dev/null'
+check "the template has only the three arrays allow, ask, and deny" \
+  '[ "$(jq -c "[.permissions|keys[]]|sort" "$tpl" 2>/dev/null)" = "[\"allow\",\"ask\",\"deny\"]" ]'
+check "every rule is a tool name, optionally followed by a parenthesized pattern" \
+  '[ "$(jq "[.permissions[][]|select(test(\"^[A-Za-z]+(\\\\(.+\\\\))?\$\")|not)]|length" "$tpl" 2>/dev/null)" = 0 ]'
+check "no rule appears in more than one layer" \
+  '[ "$(jq "[.permissions[][]]|length-(unique|length)" "$tpl" 2>/dev/null)" = 0 ]'
+check "no rule is duplicated within a layer" \
+  '[ "$(jq "[.permissions[]|length-(unique|length)]|add" "$tpl" 2>/dev/null)" = 0 ]'
+
+while IFS='|' read -r layer rule; do
+  [ -n "$layer" ] || continue
+  check "${layer} contains ${rule}" 'has "$layer" "$rule"'
+done <<'T'
+allow|Bash(git status *)
+allow|Bash(git diff *)
+allow|Bash(git log *)
+allow|Bash(git branch *)
+allow|Bash(git add *)
+allow|Bash(git commit *)
+allow|Bash(git checkout *)
+allow|Bash(git switch *)
+allow|Bash(git clone *)
+allow|Bash(git fetch *)
+allow|Bash(git pull *)
+allow|Bash(rg *)
+allow|Bash(find *)
+allow|Bash(ls *)
+allow|Bash(cat *)
+allow|Bash(ping *)
+allow|Bash(npm run *)
+allow|Bash(npm test *)
+allow|Bash(npx tsc *)
+ask|Bash(rm *)
+ask|Bash(mv *)
+ask|Bash(git push *)
+ask|Bash(git reset *)
+ask|Bash(git rebase *)
+ask|Bash(git merge *)
+ask|Bash(git clean *)
+ask|Bash(git branch -D *)
+ask|Bash(git submodule *)
+ask|Bash(export *)
+ask|Bash(kill *)
+ask|Bash(killall *)
+ask|Bash(pkill *)
+ask|Bash(docker *)
+ask|Bash(gh *)
+ask|Bash(aws *)
+ask|Bash(gcloud *)
+ask|Bash(curl *)
+ask|Bash(wget *)
+ask|Bash(ssh *)
+ask|Bash(scp *)
+ask|Bash(rsync *)
+ask|Bash(sftp *)
+ask|Bash(bunx *)
+ask|Bash(npm install *)
+ask|Bash(npm ci *)
+ask|Bash(bun install *)
+ask|Bash(yarn *)
+ask|Bash(pnpm *)
+ask|Bash(pip install *)
+ask|Bash(uv add *)
+ask|Bash(brew *)
+ask|Bash(open *)
+deny|Bash(sudo *)
+deny|Bash(su *)
+deny|Bash(doas *)
+deny|Bash(chown *)
+deny|Bash(chmod 777 *)
+deny|Bash(dd *)
+deny|Bash(mkfs *)
+deny|Bash(diskutil *)
+deny|Bash(shutdown *)
+deny|Bash(reboot *)
+deny|Bash(launchctl *)
+deny|Bash(crontab *)
+deny|Bash(osascript *)
+deny|Bash(eval *)
+deny|Bash(sh -c *)
+deny|Bash(bash -c *)
+deny|Bash(python -c *)
+deny|Bash(node -e *)
+deny|Bash(rmdir *)
+deny|Bash(unlink *)
+deny|Bash(shred *)
+deny|Bash(nc *)
+deny|Bash(telnet *)
+deny|Bash(ftp *)
+deny|Bash(npm publish *)
+deny|Bash(env *)
+deny|Bash(printenv *)
+deny|Bash(git checkout -- *)
+deny|Bash(git checkout .)
+deny|Bash(find * -delete*)
+deny|Bash(find * -exec rm*)
+deny|Bash(git push --force*)
+deny|Bash(git push * --force*)
+deny|Bash(git push -f*)
+deny|Bash(git push * -f*)
+deny|Bash(git push --delete*)
+deny|Bash(git push * --delete*)
+deny|Bash(git push * +*)
+deny|Bash(git push * :*)
+deny|Bash(git push * main)
+deny|Bash(git push * master)
+deny|Bash(git push *:main)
+deny|Bash(git push *:master)
+deny|Read(**/.env)
+deny|Read(~/.ssh/**)
+deny|Read(~/.aws/**)
+deny|Read(**/.netrc)
+T
+
+check "no bare npx ask rule exists, because ask would override the npx tsc allow" \
+  'lacks ask "Bash(npx *)" && lacks ask "Bash(npx)"'
+check "no rule makes .env.example unreadable" \
+  '[ "$(jq "[.permissions.deny[]|select(test(\"\\\\.env\\\\.\\\\*|\\\\.env\\\\*|example\"))]|length" "$tpl" 2>/dev/null)" = 0 ]'
+check "dangerous git push forms are in deny, not in ask" \
+  'has deny "Bash(git push * main)" && lacks ask "Bash(git push * main)"'
+check "the template does not enable bypassPermissions" \
+  '! jq -e ".permissions.defaultMode == \"bypassPermissions\"" "$tpl" >/dev/null 2>&1'
+
+repo=$(newrepo)
+out=$(bash "$merge" "$repo" 2>&1); code=$?
+check "without --write, no settings file is created in a repository that has none" '[ ! -e "$repo/.claude/settings.json" ]'
+check "without --write, the rules to add are listed" 'echo "$out" | grep -q "^+ deny Bash(sudo \*)"'
+check "running without --write exits successfully" '[ "$code" = 0 ]'
+
+bash "$merge" "$repo" --write >/dev/null 2>&1
+check "--write creates .claude/settings.json" 'jq empty "$repo/.claude/settings.json" 2>/dev/null'
+check "the created settings hold the same permissions as the template" \
+  '[ "$(jq -S .permissions "$repo/.claude/settings.json" 2>/dev/null)" = "$(jq -S .permissions "$tpl")" ]'
+before=$(cat "$repo/.claude/settings.json")
+out=$(bash "$merge" "$repo" --write 2>&1)
+check "running --write twice leaves the file unchanged" '[ "$(cat "$repo/.claude/settings.json")" = "$before" ]'
+check "the list is empty when there is nothing to add" '[ -z "$(bash "$merge" "$repo")" ]'
+
+repo=$(newrepo)
+mkdir -p "$repo/.claude"
+cat > "$repo/.claude/settings.json" <<'J'
+{"model":"opus","permissions":{"allow":["Bash(make *)"],"deny":["Bash(sudo *)","Bash(custom *)"],"defaultMode":"acceptEdits"},"env":{"A":"1"}}
+J
+bash "$merge" "$repo" --write >/dev/null 2>&1
+s="$repo/.claude/settings.json"
+check "existing rules are kept" 'jq -e ".permissions.allow|index(\"Bash(make *)\") != null" "$s" >/dev/null && jq -e ".permissions.deny|index(\"Bash(custom *)\") != null" "$s" >/dev/null'
+check "settings outside permissions are kept as they are" '[ "$(jq -c "[.model,.env.A,.permissions.defaultMode]" "$s")" = "[\"opus\",\"1\",\"acceptEdits\"]" ]'
+check "a rule that already exists is not added twice" '[ "$(jq "[.permissions.deny[]|select(.==\"Bash(sudo *)\")]|length" "$s")" = 1 ]'
+check "rules from the template are added" 'jq -e ".permissions.ask|index(\"Bash(rm *)\") != null" "$s" >/dev/null'
+check "existing rules come first" '[ "$(jq -r ".permissions.deny[0]" "$s")" = "Bash(sudo *)" ]'
+
+repo=$(newrepo)
+mkdir -p "$repo/.claude"
+echo '{ broken' > "$repo/.claude/settings.json"
+bash "$merge" "$repo" --write >/dev/null 2>&1; code=$?
+check "it fails when the existing settings are not JSON" '[ "$code" != 0 ]'
+check "it does not rewrite the file when the existing settings are not JSON" '[ "$(cat "$repo/.claude/settings.json")" = "{ broken" ]'
+
+bash "$merge" "$work/missing" >/dev/null 2>&1; code=$?
+check "it fails when the repository path does not exist" '[ "$code" != 0 ]'
+
+agents="$root/templates/setup/AGENTS.md"
+setupmd="$root/commands/setup.md"
+check "the AGENTS.md template has a Permissions section" 'grep -q "^## Permissions" "$agents"'
+check "the AGENTS.md template says ask is skipped under bypassPermissions" 'grep -q "bypassPermissions" "$agents"'
+check "the AGENTS.md template says other spellings such as git -C fall back to the prompt" 'grep -q "git -C" "$agents"'
+check "the AGENTS.md template says allow is ignored in an untrusted workspace" 'grep -qi "untrusted" "$agents"'
+check "the AGENTS.md template stays within 10,000 characters" '[ "$(wc -m < "$agents")" -le 10000 ]'
+check "the setup procedure tells the user to open the repository once and trust it" 'grep -qi "trust it" "$setupmd"'
+
+printf '%s passed, %s failed\n' "$pass" "$fail"
+[ "$fail" = 0 ]

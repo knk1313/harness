@@ -1,52 +1,61 @@
 ---
-description: リポジトリに足りない開発の土台ファイル（Issue/PRテンプレート、AGENTS.mdなど）を足す
-argument-hint: [リポジトリのパス]
+description: Add the missing development base files (Issue/PR templates, AGENTS.md, permission rules) to a repository
+argument-hint: [repository path]
 ---
 
 # setup
 
-開発の土台になるファイルのうち、足りないものだけをリポジトリに足す。
+Add only the missing base files for development to the repository. Talk to the user in Japanese.
 
-## 1. 足りないものを調べる
+## 1. Find what is missing
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/setup/check.sh <リポジトリのパス>
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/setup/check.sh <repository path>
 ```
 
-`missing` の項目を足すかどうかを表に照らして決め、一覧にして利用者に見せる。「全部」「いつもの構成」と言われたら、表の全部を足す。
+Decide from the table which `missing` items to add, and show the user a list. If the user says "everything" or "the usual set", add everything in the table.
 
-| ファイル | 足す時期 |
+| File | When to add |
 | --- | --- |
-| `.gitignore` | いつでも。最初に足す |
-| `.env.example` | コードが環境変数を読むとき |
-| `AGENTS.md`、`CLAUDE.md` | いつでも |
-| `.github/ISSUE_TEMPLATE/`、`.github/pull_request_template.md` | いつでも |
+| `.gitignore` | Always. Add first |
+| `.env.example` | When the code reads environment variables |
+| `AGENTS.md`, `CLAUDE.md` | Always |
+| `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Always |
+| Permissions in `.claude/settings.json` | Always |
 
-既存のファイルは、書き換えず、消さない。利用者が書き足した内容が入っているためである。扱いは次の3通りに分ける。
+Never rewrite or delete an existing file, because it holds what the user added. Handle it in one of three ways.
 
-- 聞かずに追記する：`.gitignore` の足りない行と、`AGENTS.md` の足りない節。末尾に足し、報告に書く
-- 聞かずに残す：テンプレートと同じ役割を果たしているとき（例：CLAUDE.mdの中身が `@AGENTS.md` だけ）
-- 聞いてから直す：既存の内容を直す、移す、消す必要があるとき
+- Append without asking: the missing lines of `.gitignore` and the missing sections of `AGENTS.md`. Add them at the end and say so in the report
+- Leave without asking: when it already does the template's job (example: CLAUDE.md contains only `@AGENTS.md`)
+- Ask first: when existing content has to be changed, moved, or deleted
 
-`AGENTS.md` がツール（`create-next-app` など）の決まりだけのときは、それを先頭に残し、ない節を下に足す。
+If `AGENTS.md` holds only a tool's rules (for example from `create-next-app`), keep that at the top and add the missing sections below.
 
-## 2. テンプレートを埋めて置く
+## 2. Fill in and place the templates
 
-テンプレートは `${CLAUDE_PLUGIN_ROOT}/templates/setup/` にある。`{{...}}` はリポジトリを読んで埋め、埋められないものは利用者に聞く。
+The templates are in `${CLAUDE_PLUGIN_ROOT}/templates/setup/`. Fill `{{...}}` by reading the repository, and ask the user for what cannot be filled.
 
-| 置く先 | テンプレート | 合わせること |
+| Destination | Template | Adjust |
 | --- | --- | --- |
-| `.gitignore` | `gitignore-base` | 言語の分を足す（Node：`node_modules/`、`dist/`。Python：`.venv/`、`__pycache__/`）。既存の `.env*` の行が `.env.example` を除外するなら、`!.env.example` を足す |
-| `.env.example` | なし | 環境変数の名前を並べ、値は空にする。名前ごとに用途を一行で書く |
-| `AGENTS.md` | `AGENTS.md` | `{{COMMANDS}}` を、インストール・テスト・lint・ビルド・起動のコマンドの表にする。`package.json`、`Makefile`、READMEから拾い、ないものは行ごと消す。ビルドが型の検査を兼ねるときは「ビルド（型の検査を含む）」と書く。「仕様はテストに書く」の節は、テストがないリポジトリでも残す |
-| `CLAUDE.md` | `CLAUDE.md` | そのまま。CLAUDE.mdだけがあるときは、中身をAGENTS.mdへ移すかを利用者に聞く |
-| `.github/ISSUE_TEMPLATE/` | `ISSUE_TEMPLATE/` | そのまま |
-| `.github/pull_request_template.md` | `pull_request_template.md` | そのまま |
+| `.gitignore` | `gitignore-base` | Add language entries (Node: `node_modules/`, `dist/`. Python: `.venv/`, `__pycache__/`). If an existing `.env*` line excludes `.env.example`, add `!.env.example` |
+| `.env.example` | none | List the variable names with empty values, and one line of purpose for each |
+| `AGENTS.md` | `AGENTS.md` | Turn `{{COMMANDS}}` into a table of install, test, lint, build, and run commands, taken from `package.json`, `Makefile`, and the README. Delete rows with no command. If the build also checks types, write "Build (includes type check)". Keep the "Specs live in tests" section even when the repository has no tests |
+| `CLAUDE.md` | `CLAUDE.md` | As is. If only CLAUDE.md exists, ask whether to move its content into AGENTS.md |
+| `.github/ISSUE_TEMPLATE/` | `ISSUE_TEMPLATE/` | As is |
+| `.github/pull_request_template.md` | `pull_request_template.md` | As is |
 
-AGENTS.mdの規約（gitを操作しない、コミットのprefixなど）は、利用者のいつもの決まりである。リポジトリに別の決まりがあれば、そちらに合わせて書き換える。
+The AGENTS.md rules (do not operate git, the commit prefixes, and so on) are the user's usual rules. If the repository has different rules, rewrite to match them.
 
-## 3. 確かめて報告する
+## 3. Add the permissions
 
-- `check.sh` をもう一度実行し、残った `missing` を理由つきで報告する
-- 足したファイルと、`TODO` を残した箇所を報告する
-- コミットは利用者が頼んだときだけ行い、種類ごとに分ける（例：`chore: Issue と PR のテンプレートを追加する`）
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/setup/merge-settings.sh <repository path>
+```
+
+It prints the rules to add (`+ layer rule`). Existing settings are kept. Show the list to the user, get approval, then run the same command with `--write`. Tell the user not to use `bypassPermissions`, because `ask` is skipped in that mode. In an untrusted repository `allow` is ignored, so after writing, tell the user to open that repository once and trust it.
+
+## 4. Check and report
+
+- Run `check.sh` again and report the remaining `missing` items with reasons
+- Report the files added and the places where a `TODO` remains
+- Commit only when the user asks, split by kind (example: `chore: Issue と PR のテンプレートを追加する`)
