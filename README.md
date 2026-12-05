@@ -1,0 +1,43 @@
+# harness
+
+Claude Codeで開発するための、コマンドの集まりです。知識は[skills](https://github.com/knk1313/skills)にあります。
+
+## 前提
+
+- 実行環境は、Claude Codeだけです
+- 依存は、bash、jq、標準のコマンドだけです
+
+## 原則
+
+- 安全は仕組みで守る。やってよいかを、モデルに判断させない
+- 毎回起きてほしいことは、仕組みにする。文章で頼まない
+- 手順はコマンドに、規範はAGENTS.mdに置く
+- 毎回読ませるものは、最小にする
+- 機械でできることは、機械で行う。ルールを文章で増やさない
+- 知識はskillsに置き、harnessには置かない
+
+## 入れ方
+
+```text
+/plugin marketplace add knk1313/harness
+/plugin install harness@harness
+```
+
+## コマンド
+
+コマンドは `/harness:` を付けて呼びます。
+
+| コマンド | 内容 |
+| --- | --- |
+| `/harness:setup` | 足りない土台のファイル（AGENTS.md、CLAUDE.md、.gitignore、Issue・PRのテンプレート）を足す |
+| `/harness:publish` | 公開前の点検、秘密情報の検査、ファイルの整備、READMEの校正、GitHubの設定を進める |
+
+## 構成
+
+| 場所 | 中身 |
+| --- | --- |
+| `commands/` | コマンドの手順 |
+| `scripts/` | コマンドが呼ぶ、読み取りだけのスクリプト |
+| `templates/` | コマンドが埋めて置くファイル |
+| `references/` | コマンドが必要なときだけ読む資料 |
+| `hooks/` | 必ず動く処理と、止める処理 |
