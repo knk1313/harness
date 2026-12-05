@@ -53,6 +53,22 @@ done
 for form in "--no-index*" "* --no-index*"; do
   it "git diff $form is denied" 'in_layer deny "Bash(git diff $form)"'
 done
+group "別名・別の書き方のインタープリタ"
+for form in "python3 -c *" "perl -e *" "ruby -e *" "bun -e *" "node --eval *" "node -p *" "node --print *" "zsh -c *" "sh -lc *" "bash -lc *" "zsh -lc *" "*/python -c *" "*/python3 -c *" "*/node -e *" "*/node --eval *" "*/sh -c *" "*/bash -c *" "*/zsh -c *"; do
+  it "$form is denied" 'in_layer deny "Bash($form)"'
+done
+it "env is denied, so env python -c cannot wrap an interpreter" 'in_layer deny "Bash(env *)"'
+
+group "名前の違う秘密のファイル"
+for name in .env.local .env.production .env.development .env.test .env.staging secrets.json; do
+  it "Read of $name is denied" 'in_layer deny "Read(**/$name)"'
+  for reader in cat rg; do
+    it "$reader of $name is denied" 'in_layer deny "Bash($reader *$name)"'
+  done
+done
+it "no deny rule uses a wildcard that would hide .env.example" \
+  '[ "$(jq "[.permissions.deny[]|select(test(\"\\\\.env\\\\.\\\\*|\\\\.env\\\\*\"))]|length" "$tpl")" = 0 ]'
+
 group "git の変更を捨てる形"
 for form in -D -d --delete -f --force -m -M; do
   it "git branch $form asks" 'in_layer ask "Bash(git branch $form *)"'
