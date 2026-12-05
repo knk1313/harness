@@ -1,0 +1,6 @@
+{
+  "name": "harness",
+  "description": "Claude Code の開発の仕組み（コマンド、hook、テンプレート）",
+  "author": { "name": "knk1313" },
+  "version": "0.1.0"
+}
