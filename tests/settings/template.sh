@@ -23,9 +23,13 @@ it "no deny rule hides .env.example" \
 
 group "git push"
 it "git push asks by default" 'in_layer ask "Bash(git push *)"'
-for form in "--force*" "* --force*" "-f*" "* -f*" "--delete*" "* --delete*" "* +*" "* :*" "* main" "* master" "*:main" "*:master"; do
+for form in "--force*" "* --force*" "-f*" "* -f*" "--delete*" "* --delete*" "* +*" "* main" "* master" "*:main" "*:master"; do
   it "git push $form is denied" 'in_layer deny "Bash(git push $form)"'
 done
+it "git push * :** denies deleting a remote branch with an empty source (git push origin :feature), while git push origin HEAD:feature still asks" \
+  'in_layer deny "Bash(git push * :**)"'
+it "no rule ends with :*, because Claude Code reads a trailing :* as a literal prefix and never expands the * before it" \
+  '[ "$(jq "[.permissions[][]|strings|select(endswith(\":*)\"))]|length" "$tpl")" = 0 ]'
 
 group "秘密を読む形"
 for reader in cat rg; do

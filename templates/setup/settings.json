@@ -117,7 +117,7 @@
       "Bash(git push --delete*)",
       "Bash(git push * --delete*)",
       "Bash(git push * +*)",
-      "Bash(git push * :*)",
+      "Bash(git push * :**)",
       "Bash(git push * main)",
       "Bash(git push * master)",
       "Bash(git push *:main)",
