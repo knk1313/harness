@@ -83,6 +83,12 @@ group "やらないこと"
 it "it does not try to catch interpreter writes such as python -c, because the hook guides and does not enforce" \
   'allows "python3 -c \"open(1)\""'
 it "it does not block cp or mv, which copy files rather than author them" 'allows "cp a b" && allows "mv a b"'
+it "it does not block in-place editors other than sed and perl, such as ruby -i" 'allows "ruby -i -pe x f.txt"'
+it "it does not block commands that write through their own arguments, such as dd of=, touch, truncate, install, and ln" \
+  'allows "dd if=a of=b" && allows "touch f.txt" && allows "truncate -s 0 f.txt" && allows "install -m 644 a b" && allows "ln -s a b"'
+it "it does not block applying a patch file, because the patch itself was written with Write" \
+  'allows "patch -p1 < fix.diff" && allows "git apply fix.diff"'
+it "it does not look inside scripts that a command runs, such as make or npm run" 'allows "make build" && allows "npm run gen"'
 
 group "入力が想定と違うとき"
 code=$(printf '%s' '{ broken' | bash "$hook" >/dev/null 2>&1; echo $?)
