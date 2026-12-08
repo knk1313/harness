@@ -25,7 +25,6 @@
       "Bash(pnpm run *)",
       "Bash(pnpm lint *)",
       "Bash(yarn test *)",
-      "Bash(yarn run *)",
       "Bash(yarn lint *)",
       "Bash(bun test *)"
     ],
@@ -78,7 +77,21 @@
       "Bash(yarn install *)",
       "Bash(yarn add *)",
       "Bash(yarn dlx *)",
-      "Bash(yarn exec *)"
+      "Bash(yarn exec *)",
+      "Bash(bun test *--preload*)",
+      "Bash(pnpm create *)",
+      "Bash(pnpm update *)",
+      "Bash(pnpm up *)",
+      "Bash(pnpm remove *)",
+      "Bash(pnpm env *)",
+      "Bash(pnpm self-update *)",
+      "Bash(yarn create *)",
+      "Bash(yarn up *)",
+      "Bash(yarn upgrade *)",
+      "Bash(yarn remove *)",
+      "Bash(yarn set *)",
+      "Bash(yarn plugin *)",
+      "Bash(yarn global *)"
     ],
     "deny": [
       "Bash(sudo *)",
@@ -188,7 +201,15 @@
       "Bash(rg *.netrc)",
       "Bash(pnpm publish *)",
       "Bash(yarn publish *)",
-      "Bash(yarn npm publish *)"
+      "Bash(yarn npm publish *)",
+      "Bash(*/perl -e *)",
+      "Bash(*/ruby -e *)",
+      "Bash(*/bun -e *)",
+      "Bash(*/node -p *)",
+      "Bash(*/node --print *)",
+      "Bash(*/sh -lc *)",
+      "Bash(*/bash -lc *)",
+      "Bash(*/zsh -lc *)"
     ]
   }
 }

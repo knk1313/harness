@@ -7,6 +7,7 @@ matched() {
   local q
   while IFS= read -r q; do
     [[ "$1" == $q ]] && return 0
+    [[ "$q" == *" *" && "${q% \*}" != *"*"* && "$1" == "${q% \*}" ]] && return 0
   done < <(jq -r --arg l "${2:-}" '.permissions | to_entries[] | select($l == "" or .key == $l) | .value[] | select(startswith("Bash(")) | .[5:-1]' "$tpl")
   return 1
 }
@@ -95,14 +96,26 @@ it "no allow rule is shadowed by an ask or deny rule, because Claude Code checks
     done < <(jq -r ".permissions.ask[], .permissions.deny[] | select(startswith(\"Bash(\")) | .[5:-1]" "$tpl")
   done < <(jq -r ".permissions.allow[] | select(startswith(\"Bash(\")) | .[5:-1]" "$tpl")
   [ -z "$shadowed" ] || { echo "shadowed:$shadowed" >&2; false; }'
-for cmd in "pnpm test" "pnpm run" "pnpm lint" "yarn test" "yarn run" "yarn lint" "bun test"; do
+it "the bash-glob helpers read rules as Claude Code does only because no Bash rule uses [ or ?" \
+  '[ "$(jq "[.permissions[][] | select(startswith(\"Bash(\")) | select(test(\"[\\\\[?]\"))] | length" "$tpl")" = 0 ]'
+for cmd in "pnpm test" "pnpm run" "pnpm lint" "yarn test" "yarn lint" "bun test"; do
   it "$cmd is allowed" 'in_layer allow "Bash($cmd *)"'
 done
-it "bun run is not allowed, because it runs any file and not only package scripts" '! in_layer allow "Bash(bun run *)"'
-for cmd in "pnpm install" "pnpm i" "pnpm add" "pnpm dlx" "pnpm exec" "yarn install" "yarn add" "yarn dlx" "yarn exec"; do
-  it "$cmd asks, because it fetches or runs packages" 'in_layer ask "Bash($cmd *)"'
+for cmd in "pnpm test" "bun test" "yarn lint"; do
+  it "bare $cmd is allowed, because a trailing space-star also matches the bare command" 'matched "$cmd" allow && ! matched "$cmd" ask'
 done
-it "bare yarn asks, because it installs" 'in_layer ask "Bash(yarn)"'
+it "yarn run is not allowed, because yarn run node -e runs any code past the node -e deny" \
+  '! in_layer allow "Bash(yarn run *)" && ! matched "yarn run node -e x" allow'
+it "bun run is not allowed, because it runs any file and not only package scripts" '! in_layer allow "Bash(bun run *)"'
+it "bun test --preload asks, because it runs any file before the tests" 'matched "bun test --preload ./x.ts" ask'
+it "pnpm lint and yarn test may run a binary of that name when no script has it; the template accepts this, as it accepts that tests run project code" \
+  'matched "pnpm lint" allow && matched "yarn test" allow'
+for cmd in "pnpm install" "pnpm i" "pnpm add" "pnpm dlx" "pnpm exec" "pnpm create" "pnpm update" "pnpm up" "pnpm remove" "pnpm env" "pnpm self-update" \
+  "yarn install" "yarn add" "yarn dlx" "yarn exec" "yarn create" "yarn up" "yarn upgrade" "yarn remove" "yarn set" "yarn plugin" "yarn global"; do
+  it "$cmd asks, because it fetches, changes, or runs packages" 'in_layer ask "Bash($cmd *)"'
+done
+it "bare yarn asks, because it installs and no subcommand rule covers it" 'in_layer ask "Bash(yarn)"'
+it "bare pnpm install asks through the trailing space-star rule" 'matched "pnpm install" ask'
 for cmd in "pnpm publish" "yarn publish" "yarn npm publish"; do
   it "$cmd is denied like npm publish" 'in_layer deny "Bash($cmd *)"'
 done
@@ -115,7 +128,9 @@ done
 for c in "deno eval x" "php -r x" "lua -e x" "python3.12 -c x"; do
   it "$c matches no rule, because only the listed interpreters and spellings are denied" '! matched "$c"'
 done
-it "the listed interpreters are denied even by absolute path" 'matched "/usr/bin/python3 -c x" deny && matched "/opt/homebrew/bin/node -e x" deny'
+while IFS= read -r rule; do
+  it "the denied interpreter form $rule is also denied by absolute path" 'in_layer deny "Bash(*/$rule)"'
+done < <(jq -r '.permissions.deny[] | select(test("^Bash\\((python3?|node|perl|ruby|bun|sh|bash|zsh) -")) | .[5:-1]' "$tpl")
 it "template sets no sandbox, so nothing stops reads at the OS level" '! jq -e ".sandbox" "$tpl" >/dev/null'
 
 group "主な決めのルール"
