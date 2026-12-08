@@ -1,5 +1,5 @@
 ---
-description: Add the missing development base files (Issue/PR templates, AGENTS.md, permission rules) to a repository
+description: Add the missing development base files (Issue/PR templates, AGENTS.md, permission rules, sandbox) to a repository
 argument-hint: [repository path]
 ---
 
@@ -21,7 +21,7 @@ Decide from the table which `missing` items to add, and show the user a list. If
 | `.env.example` | When the code reads environment variables |
 | `AGENTS.md`, `CLAUDE.md` | Always |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Always |
-| Permissions in `.claude/settings.json` | Always |
+| Permissions and the sandbox in `.claude/settings.json` | Always |
 
 Never rewrite or delete an existing file, because it holds what the user added. Handle it in one of three ways.
 
@@ -46,13 +46,13 @@ The templates are in `${CLAUDE_PLUGIN_ROOT}/templates/setup/`. Fill `{{...}}` by
 
 The AGENTS.md rules (do not operate git, the commit prefixes, and so on) are the user's usual rules. If the repository has different rules, rewrite to match them.
 
-## 3. Add the permissions
+## 3. Add the permissions and the sandbox
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/setup/merge-settings.sh <repository path>
 ```
 
-It prints the rules to add (`+ layer rule`). Existing settings are kept. Show the list to the user, get approval, then run the same command with `--write`. Tell the user not to use `bypassPermissions`, because `ask` is skipped in that mode. In an untrusted repository `allow` is ignored, so after writing, tell the user to open that repository once and trust it.
+It prints what it adds: rules (`+ layer rule`) and sandbox values (`+ sandbox key value`). Existing settings are kept, including sandbox values the user set; a kept value that differs from the template is shown as `= sandbox key value (kept; template: ...)`, so tell the user about it (for example, the sandbox stays off). The sandbox confines Bash commands at the OS level; tell the user that commands needing a network host not in `sandbox.network.allowedDomains` will ask in the default mode, and that a tool that fails inside it can be added to `sandbox.excludedCommands`. Show the list to the user, get approval, then run the same command with `--write`. Tell the user not to use `bypassPermissions`, because `ask` is skipped in that mode. In an untrusted repository `allow` is ignored, so after writing, tell the user to open that repository once and trust it.
 
 ## 4. Check and report
 

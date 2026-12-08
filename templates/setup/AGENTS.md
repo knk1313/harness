@@ -42,17 +42,25 @@ Do not push or create a PR unless a human asks.
 
 ## Permissions
 
-`permissions` in `.claude/settings.json` decides what is denied, asked, and allowed. The model does not decide. A human changes the rules.
+`permissions` and `sandbox` in `.claude/settings.json` decide what is denied, asked, allowed, and confined. The model does not decide. A human changes the settings.
 
-Rules cannot stop the following.
+The sandbox confines every Bash command and its child processes at the OS level.
+
+- Writes stay in the repository and the temp directory, and `.claude` settings cannot be written
+- No `.env` or `.env.*` file can be read except `.env.example` (`.envrc` stays readable), and the `Read` denies also block shell reads, so `head`, `less`, or a script cannot open those files either
+- Network goes only to the hosts in `sandbox.network.allowedDomains`; any other host is asked in the default mode and refused in auto mode
+- It does not cover the Write and Edit tools, which follow the rules
+
+The rules name each risky program once, in its usual spelling (`python3 -c`, `cat *.env`). Other spellings (`/usr/bin/python3 -c`, `bash -lc`) are left to the sandbox rather than listed one by one.
+
+Neither stops the following.
 
 - In `bypassPermissions` mode, `ask` is skipped. Do not use it
 - Other spellings such as `git -C . push` do not match a rule and fall back to the default prompt
-- Readers the rules do not name (`head`, `less`, a script) can still open secret files, so the `Read` denies are not a secrets boundary
-- The contents of project code that tests or checks run
-- Other invocations of a denied program (`/usr/bin/python3 -c`, `perl -e`, or any interpreter not listed) match no rule
-- Secret files under other names (`.env.local` and `secrets.json` are listed; `.env.*` cannot be, because it would also hide `.env.example`). Keep real secrets out of the repository
-- Only a sandbox (`sandbox.filesystem.denyRead`) or a `PreToolUse` hook stops these at the OS or command level; the rules above only cover the usual spellings
+- The contents of project code that tests or checks run, within the repository
+- Secret files under other names than `.env` and `.env.*` (`.env.local` is covered; `secrets.json` is listed for the tools). Keep real secrets out of the repository
+- Where the sandbox cannot start (native Windows), commands run unsandboxed and only the rules apply, so other spellings, `curl`, and `wget` go unchecked. Use WSL2 there
+- The commands in `sandbox.excludedCommands` (git, `gh`, `ssh` and the like) run outside the sandbox only when run alone. Chained with other commands (`&&`), they stay inside, and git can leave files half switched with exit 0. Run them alone
 - In an untrusted workspace, `allow` is ignored. Open the repository once and trust it
 
 ## Documentation
