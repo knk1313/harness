@@ -3,6 +3,14 @@
 tpl="$root/templates/setup/settings.json"
 
 in_layer() { jq -e --arg r "$2" ".permissions.$1 | index(\$r) != null" "$tpl" >/dev/null 2>&1; }
+matched() {
+  local q
+  while IFS= read -r q; do
+    [[ "$1" == $q ]] && return 0
+    [[ "$q" == *" *" && "${q% \*}" != *"*"* && "$1" == "${q% \*}" ]] && return 0
+  done < <(jq -r --arg l "${2:-}" '.permissions | to_entries[] | select($l == "" or .key == $l) | .value[] | select(startswith("Bash(")) | .[5:-1]' "$tpl")
+  return 1
+}
 
 group "形と重複"
 it "template is valid JSON" 'jq empty "$tpl"'
@@ -102,6 +110,48 @@ group "外の中身が入る入口"
 for cmd in "git fetch" "git pull"; do
   it "$cmd asks, because it runs outside the sandbox and can bring any remote's content into files the sandbox protects, such as .claude/settings.json" \
     'in_layer ask "Bash($cmd *)" && ! in_layer allow "Bash($cmd *)"'
+done
+
+group "テストと lint を確認なしで通す"
+it "no allow rule is shadowed by an ask or deny rule, because Claude Code checks deny and ask before allow" '
+  shadowed=""
+  while IFS= read -r a; do
+    while IFS= read -r q; do
+      [[ "$a" == $q ]] && shadowed="$shadowed [$a < $q]"
+    done < <(jq -r ".permissions.ask[], .permissions.deny[] | select(startswith(\"Bash(\")) | .[5:-1]" "$tpl")
+  done < <(jq -r ".permissions.allow[] | select(startswith(\"Bash(\")) | .[5:-1]" "$tpl")
+  [ -z "$shadowed" ] || { echo "shadowed:$shadowed" >&2; false; }'
+it "the bash-glob helpers read rules as Claude Code does only because no Bash rule uses [ or ?" \
+  '[ "$(jq "[.permissions[][] | strings | select(startswith(\"Bash(\")) | select(test(\"[\\\\[?]\"))] | length" "$tpl")" = 0 ]'
+for cmd in "pnpm test" "pnpm run" "pnpm lint" "yarn test" "yarn lint" "bun test"; do
+  it "$cmd is allowed, because tests and lint run inside the sandbox" 'in_layer allow "Bash($cmd *)"'
+done
+for cmd in "pnpm test" "bun test" "yarn lint"; do
+  it "bare $cmd is allowed, because a trailing space-star also matches the bare command" 'matched "$cmd" allow && ! matched "$cmd" ask'
+done
+it "yarn run is not allowed, because yarn run node -e runs any code past the node -e deny" \
+  '! in_layer allow "Bash(yarn run *)" && ! matched "yarn run node -e x" allow'
+it "bun run is not allowed, because it runs any file and not only package scripts" '! in_layer allow "Bash(bun run *)"'
+it "bun test --preload asks, because it runs any file before the tests" 'matched "bun test --preload ./x.ts" ask'
+it "pnpm lint and yarn test may run a binary of that name when no script has it; the template accepts this, as it accepts that tests run project code" \
+  'matched "pnpm lint" allow && matched "yarn test" allow'
+for cmd in "pnpm install" "pnpm i" "pnpm add" "pnpm dlx" "pnpm exec" "pnpm create" "pnpm update" "pnpm up" "pnpm remove" "pnpm env" "pnpm self-update" \
+  "yarn install" "yarn add" "yarn dlx" "yarn exec" "yarn create" "yarn up" "yarn upgrade" "yarn remove" "yarn set" "yarn plugin" "yarn global"; do
+  it "$cmd asks, because it fetches, changes, or runs packages" 'in_layer ask "Bash($cmd *)"'
+done
+it "bare yarn asks, because it installs and no subcommand rule covers it" 'in_layer ask "Bash(yarn)"'
+it "bare pnpm install asks through the trailing space-star rule" 'matched "pnpm install" ask'
+for cmd in "pnpm publish" "yarn publish" "yarn npm publish"; do
+  it "$cmd is denied like npm publish" 'in_layer deny "Bash($cmd *)"'
+done
+
+group "ルールが止めないと決めたこと（ルールは普段の書き方だけを覆い、残りは sandbox が受け持つ）"
+it "git -C . push matches no rule, so it falls back to the default prompt instead of being denied" '! matched "git -C . push"'
+for c in "head .env" "less .env" "tail ~/.ssh/id_rsa"; do
+  it "$c matches no rule, because the sandbox read denies stop every reader and Bash rules cannot list them all" '! matched "$c"'
+done
+for c in "deno eval x" "php -r x" "lua -e x" "python3.12 -c x" "/usr/bin/perl -e x"; do
+  it "$c matches no rule, because only the usual spelling of each listed interpreter is denied and the sandbox confines the rest" '! matched "$c"'
 done
 
 group "主な決めのルール"
