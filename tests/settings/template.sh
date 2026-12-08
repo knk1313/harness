@@ -3,6 +3,13 @@
 tpl="$root/templates/setup/settings.json"
 
 in_layer() { jq -e --arg r "$2" ".permissions.$1 | index(\$r) != null" "$tpl" >/dev/null 2>&1; }
+matched() {
+  local q
+  while IFS= read -r q; do
+    [[ "$1" == $q ]] && return 0
+  done < <(jq -r --arg l "${2:-}" '.permissions | to_entries[] | select($l == "" or .key == $l) | .value[] | select(startswith("Bash(")) | .[5:-1]' "$tpl")
+  return 1
+}
 
 group "形と重複"
 it "template is valid JSON" 'jq empty "$tpl"'
@@ -99,6 +106,17 @@ it "bare yarn asks, because it installs" 'in_layer ask "Bash(yarn)"'
 for cmd in "pnpm publish" "yarn publish" "yarn npm publish"; do
   it "$cmd is denied like npm publish" 'in_layer deny "Bash($cmd *)"'
 done
+
+group "ルールが止めないと決めたこと（ルールは普段の書き方だけを覆う）"
+it "git -C . push matches no rule, so it falls back to the default prompt instead of being denied" '! matched "git -C . push"'
+for c in "head .env" "less .env" "tail ~/.ssh/id_rsa"; do
+  it "$c matches no rule, because Bash rules cannot list every reader and the Read denies are not a secrets boundary" '! matched "$c"'
+done
+for c in "deno eval x" "php -r x" "lua -e x" "python3.12 -c x"; do
+  it "$c matches no rule, because only the listed interpreters and spellings are denied" '! matched "$c"'
+done
+it "the listed interpreters are denied even by absolute path" 'matched "/usr/bin/python3 -c x" deny && matched "/opt/homebrew/bin/node -e x" deny'
+it "template sets no sandbox, so nothing stops reads at the OS level" '! jq -e ".sandbox" "$tpl" >/dev/null'
 
 group "主な決めのルール"
 for cmd in sudo eval "sh -c" "bash -c" "chmod 777" "npm publish" nc; do
