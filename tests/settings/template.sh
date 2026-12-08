@@ -8,7 +8,7 @@ group "形と重複"
 it "template is valid JSON" 'jq empty "$tpl"'
 it "template has exactly the layers allow, ask, and deny" \
   '[ "$(jq -c "[.permissions|keys[]]|sort" "$tpl")" = "[\"allow\",\"ask\",\"deny\"]" ]'
-it "template has no key besides permissions" '[ "$(jq -c "keys" "$tpl")" = "[\"permissions\"]" ]'
+it "template has no key besides permissions and sandbox" '[ "$(jq -c "keys" "$tpl")" = "[\"permissions\",\"sandbox\"]" ]'
 it "template does not set a default mode" '! jq -e ".permissions.defaultMode" "$tpl" >/dev/null'
 it "every rule is a tool name with an optional parenthesized pattern" \
   '[ "$(jq "[.permissions[][]|select(test(\"^[A-Za-z]+(\\\\(.+\\\\))?\$\")|not)]|length" "$tpl")" = 0 ]'
@@ -89,5 +89,29 @@ done
 for cmd in "git status" "git diff" "git log" "git commit" "git stash" "git clone" "npm test"; do
   it "$cmd is allowed" 'in_layer allow "Bash($cmd *)"'
 done
+
+group "sandbox"
+sb() { jq -c ".sandbox$1" "$tpl"; }
+excluded() { jq -e --arg c "$1" ".sandbox.excludedCommands | index([\$c]) != null" "$tpl" >/dev/null 2>&1; }
+it "the sandbox is enabled, so every Bash command and its child processes write only inside the repository and the temp directory" \
+  '[ "$(sb .enabled)" = true ]'
+it "commands cannot retry outside the sandbox, because that retry would only ask a human and the point is not to depend on one" \
+  '[ "$(sb .allowUnsandboxedCommands)" = false ]'
+it "sandboxed commands are not auto-allowed, so the ask and deny rules above keep deciding" \
+  '[ "$(sb .autoAllowBashIfSandboxed)" = null ]'
+it "it does not fail when the sandbox is unavailable, so setup does not lock out native Windows, where commands then run unsandboxed" \
+  '[ "$(sb .failIfUnavailable)" = null ]'
+it "it allows no network host, because the template cannot know which hosts a repository needs; an unlisted host is asked in the default mode" \
+  '[ "$(sb .network)" = null ]'
+it "it adds no filesystem paths, because Read deny rules already become sandbox read denies, and the repository and .claude settings are covered by the defaults" \
+  '[ "$(sb .filesystem)" = null ]'
+for form in "git switch *" "git checkout *" "git pull *" "git fetch *" "git push *" "git stash *" "git merge *" "git rebase *" "git reset *"; do
+  it "$form runs outside the sandbox when run alone, because inside it git cannot rewrite protected files and a switch half-succeeds with exit 0" \
+    'excluded "$form"'
+done
+it "gh runs outside the sandbox, because it fails TLS verification under the macOS sandbox" 'excluded "gh *"'
+it "no excluded command is an interpreter, shell, or file writer, which would carry any write out of the sandbox" \
+  '[ "$(jq "[.sandbox.excludedCommands[] | select(test(\"^(git|gh) \") | not)] | length" "$tpl")" = 0 ]'
+it "git commands that only read or commit stay inside the sandbox" '! excluded "git commit *" && ! excluded "git add *" && ! excluded "git status *"'
 
 finish

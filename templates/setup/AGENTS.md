@@ -42,17 +42,19 @@ Do not push or create a PR unless a human asks.
 
 ## Permissions
 
-`permissions` in `.claude/settings.json` decides what is denied, asked, and allowed. The model does not decide. A human changes the rules.
+`permissions` and `sandbox` in `.claude/settings.json` decide what is denied, asked, allowed, and confined. The model does not decide. A human changes the settings.
 
-Rules cannot stop the following.
+The sandbox confines every Bash command and its child processes at the OS level: writes stay in the repository and the temp directory, `.claude` settings cannot be written, and the `Read` denies also block shell reads, so `head`, `less`, or a script cannot open those files either. It does not cover the Write and Edit tools, which follow the rules.
+
+Neither stops the following.
 
 - In `bypassPermissions` mode, `ask` is skipped. Do not use it
 - Other spellings such as `git -C . push` do not match a rule and fall back to the default prompt
-- Readers the rules do not name (`head`, `less`, a script) can still open secret files, so the `Read` denies are not a secrets boundary
-- The contents of project code that tests or checks run
-- Other invocations of a denied program (`/usr/bin/python3 -c`, `perl -e`, or any interpreter not listed) match no rule
+- Other invocations of a denied program (`/usr/bin/python3 -c`, `perl -e`, or any interpreter not listed) match no rule. Inside the sandbox they still cannot write outside the repository
+- The contents of project code that tests or checks run, within the repository
 - Secret files under other names (`.env.local` and `secrets.json` are listed; `.env.*` cannot be, because it would also hide `.env.example`). Keep real secrets out of the repository
-- Only a sandbox (`sandbox.filesystem.denyRead`) or a `PreToolUse` hook stops these at the OS or command level; the rules above only cover the usual spellings
+- Where the sandbox cannot start (native Windows), commands run unsandboxed
+- The git and `gh` commands in `sandbox.excludedCommands` run outside the sandbox only when run alone. Chained with other commands (`&&`), they stay inside, and git can leave files half switched with exit 0. Run them alone
 - In an untrusted workspace, `allow` is ignored. Open the repository once and trust it
 
 ## Documentation
