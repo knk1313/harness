@@ -13,7 +13,8 @@
       "Bash(wget *)",
       "Bash(export *)",
       "Bash(pnpm *)",
-      "Bash(yarn *)"
+      "Bash(yarn *)",
+      "Bash(bun test *--preload*)"
     ],
     "deny": [
       "Bash(bun -e *)",

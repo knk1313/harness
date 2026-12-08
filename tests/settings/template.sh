@@ -132,7 +132,10 @@ done
 it "yarn run is not allowed, because yarn run node -e runs any code past the node -e deny" \
   '! in_layer allow "Bash(yarn run *)" && ! matched "yarn run node -e x" allow'
 it "bun run is not allowed, because it runs any file and not only package scripts" '! in_layer allow "Bash(bun run *)"'
-it "bun test --preload asks, because it runs any file before the tests" 'matched "bun test --preload ./x.ts" ask'
+for c in "bun test --preload ./x.ts" "bun test -r ./x.ts" "bun test --import ./x.ts" "bun test ./any.ts"; do
+  it "$c is allowed without asking, because bun test runs any file it is given, so stopping one flag that loads a file stops nothing, and the sandbox confines what runs" \
+    'matched "$c" allow && ! matched "$c" ask'
+done
 it "pnpm lint and yarn test may run a binary of that name when no script has it; the template accepts this, as it accepts that tests run project code" \
   'matched "pnpm lint" allow && matched "yarn test" allow'
 for cmd in "pnpm install" "pnpm i" "pnpm add" "pnpm dlx" "pnpm exec" "pnpm create" "pnpm update" "pnpm up" "pnpm remove" "pnpm env" "pnpm self-update" \
@@ -141,7 +144,10 @@ for cmd in "pnpm install" "pnpm i" "pnpm add" "pnpm dlx" "pnpm exec" "pnpm creat
 done
 it "bare yarn asks, because it installs and no subcommand rule covers it" 'in_layer ask "Bash(yarn)"'
 it "bare pnpm install asks through the trailing space-star rule" 'matched "pnpm install" ask'
-for cmd in "pnpm publish" "yarn publish" "yarn npm publish"; do
+for c in "pnpx x" "pnpm rm x" "pnpm uninstall x" "pnpm upgrade" "yarn --immutable" "yarn upgrade-interactive" "yarn workspace a add b"; do
+  it "$c matches no rule and falls back to the default prompt, because chasing aliases never ends and the sandbox confines what it runs" '! matched "$c"'
+done
+for cmd in "pnpm publish" "yarn publish" "yarn npm publish" "bun publish"; do
   it "$cmd is denied like npm publish" 'in_layer deny "Bash($cmd *)"'
 done
 

@@ -51,7 +51,7 @@ it "the README intros and plugin descriptions name skills or hooks among the con
   [ -n "$(cd "$root" && git ls-files hooks | grep -v "\.gitkeep$")" ] || ! grep -qiE "hook" <<<"$says" || bad="$bad hooks"
   [ -z "$bad" ] || { echo "names:$bad" >&2; false; }'
 it "the setup procedure tells the user which rules it removes and where that list lives" \
-  'grep -q -- "- layer rule" "$root/commands/setup.md" && grep -q "retired.json" "$root/commands/setup.md"'
+  'grep -q -- "- layer rule" "$root/commands/setup.md" && grep -q "retired.json" "$root/commands/setup.md" && grep -q -- "--keep" "$root/commands/setup.md"'
 it "README.md and README.en.md link to each other" \
   'grep -q "README.en.md" "$root/README.md" && grep -q "(README.md)" "$root/README.en.md"'
 it "the setup procedure tells the user to open the repository once and trust it" \
