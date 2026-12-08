@@ -47,7 +47,7 @@ Do not push or create a PR unless a human asks.
 The sandbox confines every Bash command and its child processes at the OS level.
 
 - Writes stay in the repository and the temp directory, and `.claude` settings cannot be written
-- No `.env*` file can be read except `.env.example`, and the `Read` denies also block shell reads, so `head`, `less`, or a script cannot open those files either
+- No `.env` or `.env.*` file can be read except `.env.example` (`.envrc` stays readable), and the `Read` denies also block shell reads, so `head`, `less`, or a script cannot open those files either
 - Network goes only to the hosts in `sandbox.network.allowedDomains`; any other host is asked in the default mode and refused in auto mode
 - It does not cover the Write and Edit tools, which follow the rules
 
@@ -58,7 +58,7 @@ Neither stops the following.
 - In `bypassPermissions` mode, `ask` is skipped. Do not use it
 - Other spellings such as `git -C . push` do not match a rule and fall back to the default prompt
 - The contents of project code that tests or checks run, within the repository
-- Secret files under other names than `.env*` (`.env.local` is covered; `secrets.json` is listed for the tools). Keep real secrets out of the repository
+- Secret files under other names than `.env` and `.env.*` (`.env.local` is covered; `secrets.json` is listed for the tools). Keep real secrets out of the repository
 - Where the sandbox cannot start (native Windows), commands run unsandboxed and only the rules apply, so other spellings, `curl`, and `wget` go unchecked. Use WSL2 there
 - The commands in `sandbox.excludedCommands` (git, `gh`, `ssh` and the like) run outside the sandbox only when run alone. Chained with other commands (`&&`), they stay inside, and git can leave files half switched with exit 0. Run them alone
 - In an untrusted workspace, `allow` is ignored. Open the repository once and trust it

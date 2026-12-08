@@ -172,7 +172,8 @@
     },
     "filesystem": {
       "denyRead": [
-        "**/.env*"
+        "**/.env",
+        "**/.env.*"
       ],
       "allowRead": [
         "**/.env.example"

@@ -121,8 +121,10 @@ it "it allows only GitHub and the main package registries, so curl, git, and npm
   '[ "$(sb .network.allowedDomains)" = "[\"github.com\",\"api.github.com\",\"registry.npmjs.org\",\"pypi.org\",\"files.pythonhosted.org\"]" ]'
 it "it sets no other network key, so an unlisted host still reaches a human instead of being refused outright" \
   '[ "$(jq -c "[.sandbox.network|keys[]]" "$tpl")" = "[\"allowedDomains\"]" ]'
-it "it denies reading every .env* file in the sandbox, including names no rule lists and .envrc, which often holds secrets too" \
-  '[ "$(sb .filesystem.denyRead)" = "[\"**/.env*\"]" ]'
+it "it denies reading .env and every .env.* file in the sandbox, including names no rule lists" \
+  '[ "$(sb .filesystem.denyRead)" = "[\"**/.env\",\"**/.env.*\"]" ]'
+it "it leaves .envrc readable, because direnv config is meant to be read and secrets belong in .env" \
+  '[ "$(jq "[.sandbox.filesystem.denyRead[]|select(test(\"\\\\.env\\\\*\"))]|length" "$tpl")" = 0 ]'
 it "it lets the sandbox read .env.example again, because it holds names, not values, and the code needs it" \
   '[ "$(sb .filesystem.allowRead)" = "[\"**/.env.example\"]" ]'
 it "it adds no write paths, because the repository, the temp directory, and the .claude settings are covered by the defaults" \
