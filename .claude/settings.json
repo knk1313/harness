@@ -176,5 +176,25 @@
       "Bash(rg *secrets.json)",
       "Bash(rg *.netrc)"
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "excludedCommands": [
+      "git switch *",
+      "git checkout *",
+      "git pull *",
+      "git fetch *",
+      "git push *",
+      "git stash *",
+      "git merge *",
+      "git rebase *",
+      "git reset *",
+      "gh *"
+    ],
+    "filesystem": {
+      "denyWrite": ["./templates"]
+    }
   }
 }

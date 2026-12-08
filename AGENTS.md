@@ -41,7 +41,7 @@ Before opening a PR, review the diff in a fresh context (in Claude Code, `/code-
 
 ## Templates
 
-Change `templates/` and `.claude/settings.json` only when the task is about them, not in passing. `.claude/settings.json` asks a human before every Edit or Write tool call there; start the session at the repository root, or the rule does not match. The rules do not stop shell writes such as `sed -i`; do not use them to get around the ask.
+Change `templates/` and `.claude/settings.json` only when the task is about them, not in passing. `.claude/settings.json` asks a human before every Edit or Write tool call there; start the session at the repository root, or the rule does not match. The sandbox denies shell writes such as `sed -i` there. Run the git commands in `sandbox.excludedCommands` (`switch`, `pull`, `stash`, ...) alone: chained with `&&`, they stay inside the sandbox and can leave `templates/` half switched with exit 0.
 
 ## Git
 

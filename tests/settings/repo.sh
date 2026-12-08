@@ -36,8 +36,31 @@ it "bypassPermissions mode is disabled, because it would skip every ask, even on
   '[ "$(jq -r ".permissions.disableBypassPermissionsMode" "$s")" = disable ]'
 it "the settings do not set a default mode" '! jq -e ".permissions.defaultMode" "$s" >/dev/null'
 
+group "シェルからの書き込みは sandbox が止める"
+sb() { jq -c ".sandbox$1" "$s"; }
+it "the sandbox is enabled, so no Bash command or child process can write where it denies" '[ "$(sb .enabled)" = true ]'
+it "the sandbox denies writes to all of templates/, because ask rules do not reach the sandbox and only a deny stops sed -i or cat > there" \
+  '[ "$(jq "[.sandbox.filesystem.denyWrite[]? | select(. == \"./templates\")] | length" "$s")" = 1 ]'
+it "it does not list .claude/settings.json, because Claude Code already keeps .claude settings unwritable inside the sandbox" \
+  '[ "$(jq "[.sandbox.filesystem.denyWrite[]? | select(test(\"settings\"))] | length" "$s")" = 0 ]'
+it "Claude Code exits at startup where the sandbox cannot start, so the templates never become writable from the shell in silence" \
+  '[ "$(sb .failIfUnavailable)" = true ]'
+it "commands cannot retry outside the sandbox, so getting around the deny needs a human at the ! prompt" \
+  '[ "$(sb .allowUnsandboxedCommands)" = false ]'
+it "sandboxed commands are not auto-allowed, so the permission rules keep deciding" '[ "$(sb .autoAllowBashIfSandboxed)" = null ]'
+for form in "git switch *" "git checkout *" "git pull *" "git fetch *" "git push *" "git stash *" "git merge *" "git rebase *" "git reset *"; do
+  it "$form runs outside the sandbox when run alone, because inside it git cannot rewrite templates and a switch half-succeeds with exit 0" \
+    'jq -e --arg c "$form" ".sandbox.excludedCommands | index([\$c]) != null" "$s" >/dev/null'
+done
+it "gh runs outside the sandbox, because it fails TLS verification under the macOS sandbox" \
+  'jq -e ".sandbox.excludedCommands | index([\"gh *\"]) != null" "$s" >/dev/null'
+it "only git and gh commands are excluded, so no interpreter or file writer carries a write out of the sandbox" \
+  '[ "$(jq "[.sandbox.excludedCommands[] | select(test(\"^(git|gh) \") | not)] | length" "$s")" = 0 ]'
+
 group "やらないこと"
-it "the rules do not stop shell writes such as sed -i or cat >, which only the no-shell-write hook stops once installed" \
+it "no Bash rule names templates, because the sandbox stops shell writes whatever the command looks like" \
   '[ "$(jq "[.permissions[][]? | strings | select(test(\"templates\") and startswith(\"Bash(\"))] | length" "$s")" = 0 ]'
+it "the excluded git commands can still bring committed template content into the tree (git checkout <branch> -- templates/x), which is accepted because that content already passed through a commit that review sees" \
+  'jq -e ".sandbox.excludedCommands | index([\"git checkout *\"]) != null" "$s" >/dev/null'
 
 finish
