@@ -15,7 +15,7 @@ Work from the repository root.
 
 | Purpose | Command |
 | --- | --- |
-| Script syntax | `for f in scripts/*/*.sh tests/*.sh tests/*/*.sh; do bash -n "$f"; done` |
+| Script syntax | `for f in scripts/*/*.sh templates/*/hooks/*.sh tests/*.sh tests/*/*.sh; do bash -n "$f"; done` |
 | JSON validity | `for f in .claude-plugin/*.json templates/*/*.json; do jq empty "$f"; done` |
 | YAML validity | `ruby -ryaml -e 'ARGV.each { \|f\| YAML.load_file(f) }' templates/publish/dependabot.yml` |
 | Tests | `for f in tests/*/*.sh; do bash "$f"; done` |

@@ -31,7 +31,7 @@ Claude Codeで開発するための、コマンドとスキルの集まりです
 
 | コマンド | 内容 |
 | --- | --- |
-| `/harness:setup` | 足りない土台のファイル（AGENTS.md、CLAUDE.md、.gitignore、Issue・PRのテンプレート）と、権限のルールを足す |
+| `/harness:setup` | 足りない土台のファイル（AGENTS.md、CLAUDE.md、.gitignore、Issue・PRのテンプレート）と、権限のルール、シェルでのファイルの書き込みを止めるフックを足す |
 | `/harness:publish` | 公開前の点検、秘密情報の検査、ファイルの整備、READMEの校正、GitHubの設定を進める |
 
 ## 構成

@@ -21,7 +21,7 @@ Decide from the table which `missing` items to add, and show the user a list. If
 | `.env.example` | When the code reads environment variables |
 | `AGENTS.md`, `CLAUDE.md` | Always |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Always |
-| Permissions in `.claude/settings.json` | Always |
+| Permissions and the hook in `.claude/settings.json`, `.claude/hooks/no-shell-write.sh` | Always |
 
 Never rewrite or delete an existing file, because it holds what the user added. Handle it in one of three ways.
 
@@ -46,13 +46,13 @@ The templates are in `${CLAUDE_PLUGIN_ROOT}/templates/setup/`. Fill `{{...}}` by
 
 The AGENTS.md rules (do not operate git, the commit prefixes, and so on) are the user's usual rules. If the repository has different rules, rewrite to match them.
 
-## 3. Add the permissions
+## 3. Add the permissions and the hook
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/setup/merge-settings.sh <repository path>
 ```
 
-It prints the rules to add (`+ layer rule`). Existing settings are kept. Show the list to the user, get approval, then run the same command with `--write`. Tell the user not to use `bypassPermissions`, because `ask` is skipped in that mode. In an untrusted repository `allow` is ignored, so after writing, tell the user to open that repository once and trust it.
+It prints what it adds: rules (`+ layer rule`), hooks (`+ hook event matcher command`), and files (`+ file path`). Existing settings and an existing hook script are kept. The hook blocks file writes from the shell (redirects, `tee`, `sed -i`, `perl -i`) and tells the model to use Write or Edit instead. Show the list to the user, get approval, then run the same command with `--write`. Tell the user not to use `bypassPermissions`, because `ask` is skipped in that mode. In an untrusted repository `allow` is ignored, so after writing, tell the user to open that repository once and trust it.
 
 ## 4. Check and report
 
