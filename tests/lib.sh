@@ -21,8 +21,9 @@ finish() {
   [ "$fail" = 0 ]
 }
 
+_tmproot=$(mktemp -d "${TMPDIR:-/tmp}/harness-test.XXXXXX")
+trap 'rm -rf "$_tmproot"' EXIT
+
 tmpdir() {
-  _tmp=$(mktemp -d)
-  trap 'rm -rf "$_tmp"' EXIT
-  echo "$_tmp"
+  mktemp -d "$_tmproot/t.XXXXXX"
 }
