@@ -31,7 +31,7 @@ Call a command with the `/harness:` prefix.
 
 | Command | What it does |
 | --- | --- |
-| `/harness:setup` | Adds the missing base files (AGENTS.md, CLAUDE.md, .gitignore, Issue and PR templates) the permission rules, and a hook that stops shell file writes |
+| `/harness:setup` | Adds the missing base files (AGENTS.md, CLAUDE.md, .gitignore, Issue and PR templates), the permission rules, and a hook that stops shell file writes |
 | `/harness:publish` | Runs the pre-release audit, the secret scan, file setup, README proofreading, and the GitHub settings |
 
 ## Layout
