@@ -16,7 +16,7 @@ Work from the repository root.
 | Purpose | Command |
 | --- | --- |
 | Script syntax | `for f in scripts/*/*.sh tests/*.sh tests/*/*.sh; do bash -n "$f"; done` |
-| JSON validity | `for f in .claude-plugin/*.json templates/*/*.json; do jq empty "$f"; done` |
+| JSON validity | `for f in .claude-plugin/*.json .claude/*.json templates/*/*.json; do jq empty "$f"; done` |
 | YAML validity | `ruby -ryaml -e 'ARGV.each { \|f\| YAML.load_file(f) }' templates/publish/dependabot.yml` |
 | Tests | `for f in tests/*/*.sh; do bash "$f"; done` |
 | Plugin validation | `claude plugin validate .` |
@@ -41,7 +41,7 @@ Before opening a PR, review the diff in a fresh context (in Claude Code, `/code-
 
 ## Templates
 
-Change `templates/setup/` and `.claude/settings.json` only when the task is about them, not in passing. `.claude/settings.json` asks a human before every edit there; start the session at the repository root, or the rule does not match.
+Change `templates/` and `.claude/settings.json` only when the task is about them, not in passing. `.claude/settings.json` asks a human before every Edit or Write tool call there; start the session at the repository root, or the rule does not match. The rules do not stop shell writes such as `sed -i`; do not use them to get around the ask.
 
 ## Git
 
