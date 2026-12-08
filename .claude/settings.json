@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "ask": [
+      "Edit(/templates/setup/**)",
+      "Edit(/.claude/settings.json)"
+    ]
+  }
+}

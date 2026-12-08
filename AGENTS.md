@@ -39,6 +39,10 @@ Before opening a PR, review the diff in a fresh context (in Claude Code, `/code-
 - For existing comments, only in places you touch: move the content into a contract test, then delete the comment. Leave comments in untouched places
 - Exceptions that may be written: text that tools read (shebang, markers that silence lint or type checks, license notices, docstrings that generate API reference)
 
+## Templates
+
+Change `templates/setup/` and `.claude/settings.json` only when the task is about them, not in passing. `.claude/settings.json` asks a human before every edit there; start the session at the repository root, or the rule does not match.
+
 ## Git
 
 `permissions` in `.claude/settings.json` decide what git commands run; where this text and the settings disagree, the settings win. Do not work around a rule with another spelling such as `git -C`.
