@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
-repo=${1:-.}
-[ $# -gt 0 ] && shift
+repo=.
+if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then repo=$1; shift; fi
 mode=""
 kept='[]'
 while [ $# -gt 0 ]; do
@@ -20,7 +20,9 @@ done
 tpl="$(cd "$(dirname "$0")/../.." && pwd)/templates/setup/settings.json"
 retired="$(dirname "$tpl")/retired.json"
 for f in "$tpl" "$retired"; do
-  jq -e 'type == "object"' "$f" >/dev/null 2>&1 || { echo "プラグインのファイルがない、または壊れている: $f" >&2; exit 2; }
+  jq -e 'type == "object" and ((.permissions // {}) | type == "object")
+    and ([(.permissions // {}) | to_entries[] | (.key | IN("allow", "ask", "deny")) and (.value | type == "array" and all(type == "string"))] | all)' \
+    "$f" >/dev/null 2>&1 || { echo "プラグインのファイルがない、または壊れている: $f" >&2; exit 2; }
 done
 [ -d "$repo" ] || { echo "ディレクトリがない: $repo" >&2; exit 2; }
 target="$repo/.claude/settings.json"
@@ -47,10 +49,22 @@ if [ -z "$merged" ]; then
   echo "既存の設定を読めない、または形が違う: $target" >&2
   exit 2
 fi
+stray=$(jq -rn --argjson e "$existing" --slurpfile r "$retired" --argjson kept "$kept" '
+  $kept[] | select(.r as $x | (($r[0].permissions[.l] // []) | index([$x])) == null
+    or (($e.permissions[.l] // []) | index([$x])) == null) | "\(.l) \(.r)"')
+if [ -n "$stray" ]; then
+  printf '%s\n' "--keep が、外す候補のどのルールにも当たらない（層とルールを - の行と同じ文字で渡す）:" "$stray" >&2
+  exit 2
+fi
 
 if [ "$mode" = "--write" ]; then
   mkdir -p "$repo/.claude"
   tmp=$(mktemp "$repo/.claude/settings.json.XXXXXX")
+  if [ -f "$target" ]; then
+    cp -p "$target" "$tmp"
+  else
+    chmod "$(printf '%o' $(( 0666 & ~$(umask) )))" "$tmp"
+  fi
   printf '%s\n' "$merged" > "$tmp" && mv "$tmp" "$target"
 else
   jq -rn --argjson e "$existing" --argjson m "$merged" --slurpfile t "$tpl" '

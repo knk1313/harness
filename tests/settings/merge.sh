@@ -94,6 +94,27 @@ bash "$merge" "$repo" --keep >/dev/null 2>&1; code=$?
 it "it fails on --keep without a value" '[ "$code" != 0 ]'
 bash "$merge" "$repo" --bogus >/dev/null 2>&1; code=$?
 it "it fails on an unknown option instead of ignoring it" '[ "$code" != 0 ]'
+repo=$(newrepo)
+echo '{"permissions":{"ask":["Bash(curl *)"]}}' > "$repo/.claude/settings.json"
+before=$(cat "$repo/.claude/settings.json")
+for bad in "ask  Bash(curl *)" "allow Bash(curl *)" "ask Bash(curl*)" "ask Bash(wget *)" "ask Bash(mine *)"; do
+  bash "$merge" "$repo" --write --keep "$bad" >/dev/null 2>&1; code=$?
+  it "it fails and writes nothing on a --keep that names no rule it would remove [$bad], so a typo cannot delete the rule the user meant to keep" \
+    '[ "$code" != 0 ] && [ "$(cat "$repo/.claude/settings.json")" = "$before" ]'
+done
+
+group "パスと権限"
+repo=$(newrepo)
+echo '{"permissions":{"ask":["Bash(curl *)"]}}' > "$repo/.claude/settings.json"
+out=$(cd "$repo" && bash "$merge" --keep "ask Bash(curl *)" 2>&1); code=$?
+it "it reads the current folder as the repository when the first argument is an option" \
+  '[ "$code" = 0 ] && ! echo "$out" | grep -qxF -- "- ask Bash(curl *)"'
+chmod 644 "$repo/.claude/settings.json"
+bash "$merge" "$repo" --write >/dev/null 2>&1
+it "with --write, it keeps the mode of the existing settings file" '[ "$(ls -l "$repo/.claude/settings.json" | cut -c1-10)" = "-rw-r--r--" ]'
+repo=$(newrepo)
+(umask 022; bash "$merge" "$repo" --write >/dev/null 2>&1)
+it "with --write, a new settings file gets the mode the umask gives, not the 0600 of a temporary file" '[ "$(ls -l "$repo/.claude/settings.json" | cut -c1-10)" = "-rw-r--r--" ]'
 
 group "使えない既存の設定とパス"
 for shape in '{ broken' '' '[]' '{"permissions":[]}' '{"permissions":{"allow":"x"}}' '{"sandbox":[]}' '{"sandbox":{"enabled":"yes"}}' '{"sandbox":{"excludedCommands":"gh *"}}'; do
@@ -113,9 +134,12 @@ echo '{}' > "$repo/.claude/settings.json"
 err=$(bash "$plug/scripts/setup/merge-settings.sh" "$repo" 2>&1 >/dev/null); code=$?
 it "when the plugin lacks retired.json, it fails and names that file, not the user's settings" \
   '[ "$code" != 0 ] && echo "$err" | grep -q "retired.json" && ! echo "$err" | grep -q "$repo"'
-printf '{ broken' > "$plug/templates/setup/retired.json"
-err=$(bash "$plug/scripts/setup/merge-settings.sh" "$repo" 2>&1 >/dev/null); code=$?
-it "when the plugin's retired.json is broken, it fails and names that file" '[ "$code" != 0 ] && echo "$err" | grep -q "retired.json"'
+for shape in '{ broken' '[]' '{"permissions":[]}' '{"permissions":{"ask":"Bash(x)"}}' '{"permissions":{"ask":[1]}}'; do
+  printf '%s' "$shape" > "$plug/templates/setup/retired.json"
+  err=$(bash "$plug/scripts/setup/merge-settings.sh" "$repo" 2>&1 >/dev/null); code=$?
+  it "when the plugin's retired.json has the wrong shape [$shape], it fails and names that file, not the user's settings" \
+    '[ "$code" != 0 ] && echo "$err" | grep -q "retired.json" && ! echo "$err" | grep -q "$repo"'
+done
 
 bash "$merge" "$work/missing" >/dev/null 2>&1; code=$?
 it "it fails when the repository path does not exist" '[ "$code" != 0 ]'
