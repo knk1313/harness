@@ -53,21 +53,33 @@ done
 for form in "--no-index*" "* --no-index*"; do
   it "git diff $form is denied" 'in_layer deny "Bash(git diff $form)"'
 done
-group "別名・別の書き方のインタープリタ"
-for form in "python3 -c *" "perl -e *" "ruby -e *" "bun -e *" "node --eval *" "node -p *" "node --print *" "zsh -c *" "sh -lc *" "bash -lc *" "zsh -lc *" "*/python -c *" "*/python3 -c *" "*/node -e *" "*/node --eval *" "*/sh -c *" "*/bash -c *" "*/zsh -c *"; do
-  it "$form is denied" 'in_layer deny "Bash($form)"'
+group "インタープリタ"
+for form in "python -c *" "python3 -c *" "node -e *" "perl -e *" "ruby -e *" "sh -c *" "bash -c *" "zsh -c *" "eval *" "env *"; do
+  it "$form is denied in its usual spelling, so native Windows without the sandbox still stops the common case" 'in_layer deny "Bash($form)"'
 done
-it "env is denied, so env python -c cannot wrap an interpreter" 'in_layer deny "Bash(env *)"'
+for form in "bun -e *" "node --eval *" "node -p *" "node --print *" "sh -lc *" "bash -lc *" "zsh -lc *" "*/python -c *" "*/python3 -c *" "*/node -e *" "*/node --eval *" "*/sh -c *" "*/bash -c *" "*/zsh -c *"; do
+  it "$form is not listed, because chasing other spellings never ends and the sandbox confines whatever they run" '! in_layer deny "Bash($form)"'
+done
 
 group "名前の違う秘密のファイル"
 for name in .env.local .env.production .env.development .env.test .env.staging secrets.json; do
-  it "Read of $name is denied" 'in_layer deny "Read(**/$name)"'
+  it "Read of $name is denied, because the sandbox does not cover the Read tool" 'in_layer deny "Read(**/$name)"'
   for reader in cat rg; do
-    it "$reader of $name is denied" 'in_layer deny "Bash($reader *$name)"'
+    it "$reader of $name is not listed, because inside the sandbox the Read deny rules and the .env* read deny stop every reader" '! in_layer deny "Bash($reader *$name)"'
   done
 done
-it "no deny rule uses a wildcard that would hide .env.example" \
-  '[ "$(jq "[.permissions.deny[]|select(test(\"\\\\.env\\\\.\\\\*|\\\\.env\\\\*\"))]|length" "$tpl")" = 0 ]'
+it "no permission rule uses a wildcard that would hide .env.example from the tools, because rules cannot allow inside a deny" \
+  '[ "$(jq "[.permissions[][]|strings|select(test(\"\\\\.env\\\\.\\\\*|\\\\.env\\\\*\"))]|length" "$tpl")" = 0 ]'
+
+group "sandbox が受け持つので書かないルール"
+for rule in "Bash(kill *)" "Bash(killall *)" "Bash(pkill *)" "Bash(open *)" "Bash(osascript *)"; do
+  it "$rule is in no layer, because the sandbox only lets a command signal its own processes and blocks opening apps and Apple Events" \
+    '[ "$(jq --arg r "$rule" "[.permissions[][]|strings|select(. == \$r)]|length" "$tpl")" = 0 ]'
+done
+for cmd in curl wget; do
+  it "$cmd is allowed, because the sandbox decides which hosts it reaches (on native Windows it runs unchecked)" \
+    'in_layer allow "Bash($cmd *)" && ! in_layer ask "Bash($cmd *)"'
+done
 
 group "git の変更を捨てる形"
 for form in -D -d --delete -f --force -m -M; do
@@ -83,7 +95,7 @@ group "主な決めのルール"
 for cmd in sudo eval "sh -c" "bash -c" "chmod 777" "npm publish" nc; do
   it "$cmd is denied" 'in_layer deny "Bash($cmd *)"'
 done
-for cmd in rm "git reset" "git rebase" "git merge" "git clean" curl bunx "npm install"; do
+for cmd in rm "git reset" "git rebase" "git merge" "git clean" ssh bunx "npm install"; do
   it "$cmd asks" 'in_layer ask "Bash($cmd *)"'
 done
 for cmd in "git status" "git diff" "git log" "git commit" "git stash" "git clone" "npm test"; do
@@ -101,17 +113,26 @@ it "sandboxed commands are not auto-allowed, so the ask and deny rules above kee
   '[ "$(sb .autoAllowBashIfSandboxed)" = null ]'
 it "it does not fail when the sandbox is unavailable, so setup does not lock out native Windows, where commands then run unsandboxed" \
   '[ "$(sb .failIfUnavailable)" = null ]'
-it "it allows no network host, because the template cannot know which hosts a repository needs; an unlisted host is asked in the default mode" \
-  '[ "$(sb .network)" = null ]'
-it "it adds no filesystem paths, because Read deny rules already become sandbox read denies, and the repository and .claude settings are covered by the defaults" \
-  '[ "$(sb .filesystem)" = null ]'
+it "it allows only GitHub and the main package registries, so curl, git, and npm reach them without a prompt and any other host is asked in the default mode and refused in auto mode" \
+  '[ "$(sb .network.allowedDomains)" = "[\"github.com\",\"api.github.com\",\"registry.npmjs.org\",\"pypi.org\",\"files.pythonhosted.org\"]" ]'
+it "it sets no other network key, so an unlisted host still reaches a human instead of being refused outright" \
+  '[ "$(jq -c "[.sandbox.network|keys[]]" "$tpl")" = "[\"allowedDomains\"]" ]'
+it "it denies reading every .env* file in the sandbox, including names no rule lists and .envrc, which often holds secrets too" \
+  '[ "$(sb .filesystem.denyRead)" = "[\"**/.env*\"]" ]'
+it "it lets the sandbox read .env.example again, because it holds names, not values, and the code needs it" \
+  '[ "$(sb .filesystem.allowRead)" = "[\"**/.env.example\"]" ]'
+it "it adds no write paths, because the repository, the temp directory, and the .claude settings are covered by the defaults" \
+  '[ "$(jq -c "[.sandbox.filesystem|keys[]]" "$tpl")" = "[\"allowRead\",\"denyRead\"]" ]'
 for form in "git switch *" "git checkout *" "git pull *" "git fetch *" "git push *" "git stash *" "git merge *" "git rebase *" "git reset *"; do
   it "$form runs outside the sandbox when run alone, because inside it git cannot rewrite protected files and a switch half-succeeds with exit 0" \
     'excluded "$form"'
 done
 it "gh runs outside the sandbox, because it fails TLS verification under the macOS sandbox" 'excluded "gh *"'
+for cmd in ssh scp rsync sftp; do
+  it "$cmd runs outside the sandbox, where it works at all, and still asks a human every time" 'excluded "$cmd *" && in_layer ask "Bash($cmd *)"'
+done
 it "no excluded command is an interpreter, shell, or file writer, which would carry any write out of the sandbox" \
-  '[ "$(jq "[.sandbox.excludedCommands[] | select(test(\"^(git|gh) \") | not)] | length" "$tpl")" = 0 ]'
+  '[ "$(jq "[.sandbox.excludedCommands[] | select(test(\"^(git|gh|ssh|scp|rsync|sftp) \") | not)] | length" "$tpl")" = 0 ]'
 it "git commands that only read or commit stay inside the sandbox" '! excluded "git commit *" && ! excluded "git add *" && ! excluded "git status *"'
 
 finish

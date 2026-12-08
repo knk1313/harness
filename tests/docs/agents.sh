@@ -21,7 +21,7 @@ it "the Git section does not tell the AI to avoid git altogether" '! grep -q "Do
 it "the Git section keeps push and PR creation behind a human" 'section "$template" Git | grep -q "unless a human asks"'
 
 group "Permissions の節"
-for limit in bypassPermissions "git -C" untrusted head "/usr/bin/python3" ".env.local" sandbox "Write and Edit" Windows "run alone"; do
+for limit in bypassPermissions "git -C" untrusted head "/usr/bin/python3" ".env.local" sandbox "Write and Edit" Windows WSL2 "run alone" ".env.example"; do
   it "the Permissions section names the limit: $limit" 'section "$template" Permissions | grep -q "$limit"'
 done
 
