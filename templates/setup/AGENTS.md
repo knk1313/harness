@@ -50,7 +50,7 @@ Rules cannot stop the following.
 - Other spellings such as `git -C . push` do not match a rule and fall back to the default prompt
 - Readers the rules do not name (`head`, `less`, a script) can still open secret files, so the `Read` denies are not a secrets boundary
 - The contents of project code that tests or checks run
-- Other invocations of a denied program (`/usr/bin/python3 -c`, `perl -e`, or any interpreter not listed) match no rule
+- Interpreters and versions not listed (`python3.12 -c`, `deno eval`, `php -r`) match no rule
 - Secret files under other names (`.env.local` and `secrets.json` are listed; `.env.*` cannot be, because it would also hide `.env.example`). Keep real secrets out of the repository
 - Only a sandbox (`sandbox.filesystem.denyRead`) or a `PreToolUse` hook stops these at the OS or command level; the rules above only cover the usual spellings
 - In an untrusted workspace, `allow` is ignored. Open the repository once and trust it
