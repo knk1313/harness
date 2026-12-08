@@ -33,6 +33,25 @@ it "it does not duplicate a rule that already exists" '[ "$(jq "[.permissions.de
 it "it puts existing rules before added ones" '[ "$(jq -r ".permissions.deny[0]" "$s")" = "Bash(sudo *)" ]'
 it "it adds the template rules" 'jq -e ".permissions.ask|index(\"Bash(rm *)\")" "$s" >/dev/null'
 
+group "テンプレートから外したルールを消す"
+retired="$root/templates/setup/retired.json"
+it "the retired list names pnpm * and yarn * in ask, which once shadowed the test allows" \
+  'jq -e ".permissions.ask | index(\"Bash(pnpm *)\") and index(\"Bash(yarn *)\")" "$retired" >/dev/null'
+it "no retired rule is still in the template, so merging never removes what it adds" \
+  '[ "$(jq -n --slurpfile r "$retired" --slurpfile t "$tpl" "[\$r[0].permissions | to_entries[] | .key as \$k | .value[] | select(. as \$x | \$t[0].permissions[\$k] | index([\$x]))] | length")" = 0 ]'
+repo=$(newrepo)
+echo '{"permissions":{"ask":["Bash(pnpm *)","Bash(yarn *)","Bash(custom *)"],"allow":["Bash(pnpm *)"]}}' > "$repo/.claude/settings.json"
+out=$(bash "$merge" "$repo")
+it "without --write, it lists each retired rule it will remove as - layer rule" \
+  'echo "$out" | grep -qxF -- "- ask Bash(pnpm *)" && echo "$out" | grep -qxF -- "- ask Bash(yarn *)"'
+bash "$merge" "$repo" --write >/dev/null 2>&1
+s="$repo/.claude/settings.json"
+it "with --write, it removes retired rules from their layer, so pnpm test is no longer asked" \
+  '! jq -e ".permissions.ask | index(\"Bash(pnpm *)\") or index(\"Bash(yarn *)\")" "$s" >/dev/null'
+it "it keeps the user's own rules in ask" 'jq -e ".permissions.ask | index(\"Bash(custom *)\")" "$s" >/dev/null'
+it "it removes a retired rule only from the layer it was retired from" 'jq -e ".permissions.allow | index(\"Bash(pnpm *)\")" "$s" >/dev/null'
+it "after --write, the list of changes is empty" '[ -z "$(bash "$merge" "$repo")" ]'
+
 group "使えない既存の設定とパス"
 for shape in '{ broken' '' '[]' '{"permissions":[]}' '{"permissions":{"allow":"x"}}'; do
   repo=$(newrepo)

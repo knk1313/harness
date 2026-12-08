@@ -52,7 +52,7 @@ The AGENTS.md rules (do not operate git, the commit prefixes, and so on) are the
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/setup/merge-settings.sh <repository path>
 ```
 
-It prints the rules to add (`+ layer rule`). Existing settings are kept. Show the list to the user, get approval, then run the same command with `--write`. Tell the user not to use `bypassPermissions`, because `ask` is skipped in that mode. In an untrusted repository `allow` is ignored, so after writing, tell the user to open that repository once and trust it.
+It prints the rules to add (`+ layer rule`) and the rules to remove (`- layer rule`). It removes only rules an older template added and `templates/setup/retired.json` lists; other existing settings are kept. Show the list to the user, get approval, then run the same command with `--write`. Tell the user not to use `bypassPermissions`, because `ask` is skipped in that mode. In an untrusted repository `allow` is ignored, so after writing, tell the user to open that repository once and trust it.
 
 ## 4. Check and report
 

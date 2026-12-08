@@ -11,10 +11,11 @@ else
   existing='{}'
 fi
 
-merged=$(jq -n --argjson e "$existing" --slurpfile t "$tpl" '
+retired="$(dirname "$tpl")/retired.json"
+merged=$(jq -n --argjson e "$existing" --slurpfile t "$tpl" --slurpfile r "$retired" '
   def uniq: reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end);
   reduce ("allow", "ask", "deny") as $k ($e;
-    .permissions[$k] = ((.permissions[$k] // []) + $t[0].permissions[$k] | uniq))' 2>/dev/null)
+    .permissions[$k] = ((.permissions[$k] // []) + $t[0].permissions[$k] - ($r[0].permissions[$k] // []) | uniq))' 2>/dev/null)
 if [ -z "$merged" ]; then
   echo "既存の設定を読めない、または形が違う: $target" >&2
   exit 2
@@ -27,5 +28,6 @@ if [ "$mode" = "--write" ]; then
 else
   jq -rn --argjson e "$existing" --argjson m "$merged" '
     ("allow", "ask", "deny") as $k
-    | ($m.permissions[$k] - ($e.permissions[$k] // []))[] | "+ \($k) \(.)"'
+    | (($m.permissions[$k] - ($e.permissions[$k] // []))[] | "+ \($k) \(.)"),
+      ((($e.permissions[$k] // []) - $m.permissions[$k])[] | "- \($k) \(.)")'
 fi
