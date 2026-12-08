@@ -1,0 +1,51 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git fetch *)",
+      "Bash(git pull *)"
+    ],
+    "ask": [
+      "Bash(kill *)",
+      "Bash(killall *)",
+      "Bash(pkill *)",
+      "Bash(open *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(export *)",
+      "Bash(pnpm *)",
+      "Bash(yarn *)"
+    ],
+    "deny": [
+      "Bash(bun -e *)",
+      "Bash(node --eval *)",
+      "Bash(node -p *)",
+      "Bash(node --print *)",
+      "Bash(sh -lc *)",
+      "Bash(bash -lc *)",
+      "Bash(zsh -lc *)",
+      "Bash(*/python -c *)",
+      "Bash(*/python3 -c *)",
+      "Bash(*/node -e *)",
+      "Bash(*/node --eval *)",
+      "Bash(*/sh -c *)",
+      "Bash(*/bash -c *)",
+      "Bash(*/zsh -c *)",
+      "Bash(osascript *)",
+      "Bash(cat *.env.local)",
+      "Bash(rg *.env.local)",
+      "Bash(cat *.env.production)",
+      "Bash(rg *.env.production)",
+      "Bash(cat *.env.development)",
+      "Bash(rg *.env.development)",
+      "Bash(cat *.env.test)",
+      "Bash(rg *.env.test)",
+      "Bash(cat *.env.staging)",
+      "Bash(rg *.env.staging)",
+      "Bash(cat *secrets.json)",
+      "Bash(rg *secrets.json)",
+      "Bash(git diff --no-index*)",
+      "Bash(git diff * --no-index*)",
+      "Bash(git push * :*)"
+    ]
+  }
+}

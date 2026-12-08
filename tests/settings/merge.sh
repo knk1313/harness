@@ -51,6 +51,30 @@ it "it keeps existing list entries first, adds the template entries after, and d
 it "it keeps sandbox keys the template does not have" '[ "$(jq -c ".sandbox.filesystem.denyWrite" "$s")" = "[\"./vendor\"]" ]'
 it "it does not list a list entry that already exists" '! echo "$out" | grep -qxF "+ sandbox excludedCommands gh *"'
 
+group "テンプレートから外したルールを消す"
+retired="$root/templates/setup/retired.json"
+it "the retired list is valid JSON with only permission layers" \
+  '[ "$(jq -c "[keys[]], [.permissions|keys[]|select(IN(\"allow\",\"ask\",\"deny\")|not)]" "$retired" | tr -d "\n")" = "[\"permissions\"][]" ]'
+it "no retired rule is still in the template layer it was retired from, so merging never removes what it adds" \
+  '[ "$(jq -n --slurpfile r "$retired" --slurpfile t "$tpl" "[\$r[0].permissions | to_entries[] | .key as \$k | .value[] | select(. as \$x | \$t[0].permissions[\$k] | index([\$x]))] | length")" = 0 ]'
+for entry in "ask Bash(pnpm *)" "ask Bash(yarn *)" "ask Bash(curl *)" "ask Bash(kill *)" "ask Bash(export *)" "allow Bash(git pull *)" "allow Bash(git fetch *)" \
+  "deny Bash(*/python3 -c *)" "deny Bash(bash -lc *)" "deny Bash(cat *.env.local)" "deny Bash(osascript *)" "deny Bash(git diff --no-index*)" "deny Bash(git push * :*)"; do
+  it "the retired list holds $entry, which an older template added" \
+    'jq -e --arg l "${entry%% *}" --arg r "${entry#* }" ".permissions[\$l] | index([\$r]) != null" "$retired" >/dev/null'
+done
+repo=$(newrepo)
+echo '{"permissions":{"ask":["Bash(pnpm *)","Bash(yarn *)","Bash(custom *)"],"allow":["Bash(pnpm *)","Bash(git pull *)"]}}' > "$repo/.claude/settings.json"
+out=$(bash "$merge" "$repo")
+it "without --write, it lists each retired rule it will remove as - layer rule" \
+  'echo "$out" | grep -qxF -- "- ask Bash(pnpm *)" && echo "$out" | grep -qxF -- "- allow Bash(git pull *)"'
+bash "$merge" "$repo" --write >/dev/null 2>&1
+s="$repo/.claude/settings.json"
+it "with --write, it removes retired rules from their layer, so pnpm test is no longer asked and git pull is no longer allowed" \
+  '! jq -e ".permissions.ask | index(\"Bash(pnpm *)\") or index(\"Bash(yarn *)\")" "$s" >/dev/null && ! jq -e ".permissions.allow | index(\"Bash(git pull *)\")" "$s" >/dev/null'
+it "it keeps the user's own rules" 'jq -e ".permissions.ask | index(\"Bash(custom *)\")" "$s" >/dev/null'
+it "it removes a retired rule only from the layer it was retired from" 'jq -e ".permissions.allow | index(\"Bash(pnpm *)\")" "$s" >/dev/null'
+it "after --write, the list of changes is empty" '[ -z "$(bash "$merge" "$repo")" ]'
+
 group "使えない既存の設定とパス"
 for shape in '{ broken' '' '[]' '{"permissions":[]}' '{"permissions":{"allow":"x"}}' '{"sandbox":[]}' '{"sandbox":{"enabled":"yes"}}' '{"sandbox":{"excludedCommands":"gh *"}}'; do
   repo=$(newrepo)

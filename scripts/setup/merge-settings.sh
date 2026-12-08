@@ -11,7 +11,8 @@ else
   existing='{}'
 fi
 
-merged=$(jq -n --argjson e "$existing" --slurpfile t "$tpl" '
+retired="$(dirname "$tpl")/retired.json"
+merged=$(jq -n --argjson e "$existing" --slurpfile t "$tpl" --slurpfile r "$retired" '
   def uniq: reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end);
   def keep($a; $b):
     if $a == null then $b
@@ -21,7 +22,7 @@ merged=$(jq -n --argjson e "$existing" --slurpfile t "$tpl" '
     elif ($a | type) == ($b | type) then $a
     else error("type") end;
   reduce ("allow", "ask", "deny") as $k ($e;
-    .permissions[$k] = ((.permissions[$k] // []) + $t[0].permissions[$k] | uniq))
+    .permissions[$k] = ((.permissions[$k] // []) + $t[0].permissions[$k] - ($r[0].permissions[$k] // []) | uniq))
   | .sandbox = keep($e.sandbox; $t[0].sandbox)' 2>/dev/null)
 if [ -z "$merged" ]; then
   echo "既存の設定を読めない、または形が違う: $target" >&2
@@ -35,7 +36,8 @@ if [ "$mode" = "--write" ]; then
 else
   jq -rn --argjson e "$existing" --argjson m "$merged" --slurpfile t "$tpl" '
     (("allow", "ask", "deny") as $k
-      | ($m.permissions[$k] - ($e.permissions[$k] // []))[] | "+ \($k) \(.)"),
+      | (($m.permissions[$k] - ($e.permissions[$k] // []))[] | "+ \($k) \(.)"),
+        ((($e.permissions[$k] // []) - $m.permissions[$k])[] | "- \($k) \(.)")),
     (($e.sandbox // {}) as $es | ($t[0].sandbox) as $ts | $m.sandbox | paths as $p | getpath($p) as $v
       | select(($p | map(type) | index("number")) == null)
       | ($p | join(".")) as $name
