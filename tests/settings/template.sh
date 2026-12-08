@@ -18,8 +18,8 @@ it "no rule appears twice, in one layer or across layers" \
 group "入れてはいけないルール"
 it "ask has no bare npx rule, because ask would override the npx tsc allow" \
   '! in_layer ask "Bash(npx *)" && in_layer allow "Bash(npx tsc *)"'
-it "no deny rule hides .env.example" \
-  '[ "$(jq "[.permissions.deny[]|select(test(\"example\"))]|length" "$tpl")" = 0 ]'
+it "export is in no layer, because each Bash call starts a new shell and an exported variable does not reach the next one" \
+  '[ "$(jq "[.permissions[][]|strings|select(. == \"Bash(export *)\")]|length" "$tpl")" = 0 ]'
 
 group "git push"
 it "git push asks by default" 'in_layer ask "Bash(git push *)"'
@@ -55,7 +55,8 @@ for cmd in "git diff" "git log"; do
   done
 done
 for form in "--no-index*" "* --no-index*"; do
-  it "git diff $form is denied" 'in_layer deny "Bash(git diff $form)"'
+  it "git diff $form is not listed, because cat already reads outside the repository and the sandbox read denies keep secrets out of every reader" \
+    '! in_layer deny "Bash(git diff $form)"'
 done
 group "インタープリタ"
 for form in "python -c *" "python3 -c *" "node -e *" "perl -e *" "ruby -e *" "sh -c *" "bash -c *" "zsh -c *" "eval *" "env *"; do
@@ -94,6 +95,14 @@ for form in "drop" "clear"; do
 done
 it "git checkout -- and git checkout . are denied" \
   'in_layer deny "Bash(git checkout -- *)" && in_layer deny "Bash(git checkout .)"'
+it "git checkout <rev> -- <path> is denied, because it discards uncommitted changes without a prompt and runs outside the sandbox" \
+  'in_layer deny "Bash(git checkout * -- *)"'
+
+group "外の中身が入る入口"
+for cmd in "git fetch" "git pull"; do
+  it "$cmd asks, because it runs outside the sandbox and can bring any remote's content into files the sandbox protects, such as .claude/settings.json" \
+    'in_layer ask "Bash($cmd *)" && ! in_layer allow "Bash($cmd *)"'
+done
 
 group "主な決めのルール"
 for cmd in sudo eval "sh -c" "bash -c" "chmod 777" "npm publish" nc; do

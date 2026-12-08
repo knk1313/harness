@@ -16,7 +16,7 @@ Work from the repository root.
 | Purpose | Command |
 | --- | --- |
 | Script syntax | `for f in scripts/*/*.sh tests/*.sh tests/*/*.sh; do bash -n "$f"; done` |
-| JSON validity | `for f in .claude-plugin/*.json templates/*/*.json; do jq empty "$f"; done` |
+| JSON validity | `for f in .claude-plugin/*.json .claude/*.json templates/*/*.json; do jq empty "$f"; done` |
 | YAML validity | `ruby -ryaml -e 'ARGV.each { \|f\| YAML.load_file(f) }' templates/publish/dependabot.yml` |
 | Tests | `for f in tests/*/*.sh; do bash "$f"; done` |
 | Plugin validation | `claude plugin validate .` |
@@ -39,13 +39,17 @@ Before opening a PR, review the diff in a fresh context (in Claude Code, `/code-
 - For existing comments, only in places you touch: move the content into a contract test, then delete the comment. Leave comments in untouched places
 - Exceptions that may be written: text that tools read (shebang, markers that silence lint or type checks, license notices, docstrings that generate API reference)
 
+## Templates
+
+Change `templates/` and `.claude/settings.json` only when the task is about them, not in passing. `.claude/settings.json` asks a human before every Edit or Write tool call there; start the session at the repository root, or the rule does not match. The sandbox denies shell writes such as `sed -i` there. Run the git commands in `sandbox.excludedCommands` (`switch`, `pull`, `stash`, ...) alone: chained with `&&`, they stay inside the sandbox and can leave `templates/` half switched with exit 0.
+
 ## Git
 
 `permissions` in `.claude/settings.json` decide what git commands run; where this text and the settings disagree, the settings win. Do not work around a rule with another spelling such as `git -C`.
 
-- Allowed, no prompt: `status`, `diff`, `log`, `branch`, `add`, `commit`, `checkout`, `switch`, `clone`, `fetch`, `pull`, `stash`. Commit in small units, one kind of change per commit
-- Asked, a human approves each time: `push`, `reset`, `rebase`, `merge`, `clean`, `submodule`, `branch -D`, `stash drop`, `stash clear`, and `gh` (including creating a PR)
-- Denied: force push, deleting remote branches, pushing to `main` or `master`, `checkout --` and `checkout .` (they discard changes)
+- Allowed, no prompt: `status`, `diff`, `log`, `branch`, `add`, `commit`, `checkout`, `switch`, `clone`, `stash`. Commit in small units, one kind of change per commit
+- Asked, a human approves each time: `push`, `fetch`, `pull` (content from a remote enters here), `reset`, `rebase`, `merge`, `clean`, `submodule`, `branch -D`, `stash drop`, `stash clear`, and `gh` (including creating a PR)
+- Denied: force push, deleting remote branches, pushing to `main` or `master`, `checkout --`, `checkout <rev> -- <path>`, and `checkout .` (they discard changes)
 
 Do not push or create a PR unless a human asks.
 

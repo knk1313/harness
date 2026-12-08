@@ -2,7 +2,7 @@
 
 [日本語](README.md)
 
-A set of commands and skills for developing with Claude Code.
+A set of commands for developing with Claude Code.
 
 ## Requirements
 
@@ -43,4 +43,3 @@ Call a command with the `/harness:` prefix.
 | `templates/` | Files the commands fill in and place |
 | `tests/` | Contract tests for the scripts and templates |
 | `references/` | Material the commands read only when needed |
-| `hooks/` | Processes that must always run |

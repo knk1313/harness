@@ -35,6 +35,21 @@ done
 group "文書全体"
 it "every Markdown file stays within 10,000 characters" \
   '[ -z "$(find "$root" -name "*.md" -not -path "*/.git/*" -print0 | xargs -0 wc -m | awk "\$2!=\"total\" && \$1>10000")" ]'
+for readme in README.md README.en.md; do
+  it "every folder in the $readme layout table holds a tracked file, so the README describes no empty placeholder" '
+    miss=""
+    for d in $(grep -oE "^\| \`[a-z]+/\`" "$root/$readme" | grep -oE "[a-z]+/"); do
+      [ -n "$(cd "$root" && git ls-files "$d" | grep -v "/\.gitkeep$")" ] || miss="$miss $d"
+    done
+    [ -z "$miss" ] || { echo "empty:$miss" >&2; false; }'
+done
+intro() { awk 'NF && !/^#/ && !/^\[/ {print; exit}' "$1"; }
+it "the README intros and plugin descriptions name skills or hooks among the contents only when the repository has them" '
+  says=$( { intro "$root/README.md"; intro "$root/README.en.md"; jq -r "..|.description? // empty" "$root"/.claude-plugin/*.json; } )
+  bad=""
+  [ -d "$root/skills" ] || ! grep -qiE "skill|スキル" <<<"$says" || bad="$bad skills"
+  [ -n "$(cd "$root" && git ls-files hooks | grep -v "\.gitkeep$")" ] || ! grep -qiE "hook" <<<"$says" || bad="$bad hooks"
+  [ -z "$bad" ] || { echo "names:$bad" >&2; false; }'
 it "README.md and README.en.md link to each other" \
   'grep -q "README.en.md" "$root/README.md" && grep -q "(README.md)" "$root/README.en.md"'
 it "the setup procedure tells the user to open the repository once and trust it" \

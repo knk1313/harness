@@ -6,7 +6,7 @@
     {
       "name": "harness",
       "source": "./",
-      "description": "Claude Code の開発の仕組み（コマンド、hook、テンプレート）"
+      "description": "Claude Code の開発の仕組み（コマンド、テンプレート）"
     }
   ]
 }

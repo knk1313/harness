@@ -34,9 +34,9 @@ Before opening a PR, review the diff in a fresh context (in Claude Code, `/code-
 
 `permissions` in `.claude/settings.json` decide what git commands run; where this text and the settings disagree, the settings win. Do not work around a rule with another spelling such as `git -C`.
 
-- Allowed, no prompt: `status`, `diff`, `log`, `branch`, `add`, `commit`, `checkout`, `switch`, `clone`, `fetch`, `pull`, `stash`. Commit in small units, one kind of change per commit
-- Asked, a human approves each time: `push`, `reset`, `rebase`, `merge`, `clean`, `submodule`, `branch -D`, `stash drop`, `stash clear`, and `gh` (including creating a PR)
-- Denied: force push, deleting remote branches, pushing to `main` or `master`, `checkout --` and `checkout .` (they discard changes)
+- Allowed, no prompt: `status`, `diff`, `log`, `branch`, `add`, `commit`, `checkout`, `switch`, `clone`, `stash`. Commit in small units, one kind of change per commit
+- Asked, a human approves each time: `push`, `fetch`, `pull` (content from a remote enters here), `reset`, `rebase`, `merge`, `clean`, `submodule`, `branch -D`, `stash drop`, `stash clear`, and `gh` (including creating a PR)
+- Denied: force push, deleting remote branches, pushing to `main` or `master`, `checkout --`, `checkout <rev> -- <path>`, and `checkout .` (they discard changes)
 
 Do not push or create a PR unless a human asks.
 
