@@ -79,6 +79,27 @@ done
 it "git checkout -- and git checkout . are denied" \
   'in_layer deny "Bash(git checkout -- *)" && in_layer deny "Bash(git checkout .)"'
 
+group "テストと lint を確認なしで通す"
+it "no allow rule is shadowed by an ask or deny rule, because Claude Code checks deny and ask before allow" '
+  shadowed=""
+  while IFS= read -r a; do
+    while IFS= read -r q; do
+      [[ "$a" == $q ]] && shadowed="$shadowed [$a < $q]"
+    done < <(jq -r ".permissions.ask[], .permissions.deny[] | select(startswith(\"Bash(\")) | .[5:-1]" "$tpl")
+  done < <(jq -r ".permissions.allow[] | select(startswith(\"Bash(\")) | .[5:-1]" "$tpl")
+  [ -z "$shadowed" ] || { echo "shadowed:$shadowed" >&2; false; }'
+for cmd in "pnpm test" "pnpm run" "pnpm lint" "yarn test" "yarn run" "yarn lint" "bun test"; do
+  it "$cmd is allowed" 'in_layer allow "Bash($cmd *)"'
+done
+it "bun run is not allowed, because it runs any file and not only package scripts" '! in_layer allow "Bash(bun run *)"'
+for cmd in "pnpm install" "pnpm i" "pnpm add" "pnpm dlx" "pnpm exec" "yarn install" "yarn add" "yarn dlx" "yarn exec"; do
+  it "$cmd asks, because it fetches or runs packages" 'in_layer ask "Bash($cmd *)"'
+done
+it "bare yarn asks, because it installs" 'in_layer ask "Bash(yarn)"'
+for cmd in "pnpm publish" "yarn publish" "yarn npm publish"; do
+  it "$cmd is denied like npm publish" 'in_layer deny "Bash($cmd *)"'
+done
+
 group "主な決めのルール"
 for cmd in sudo eval "sh -c" "bash -c" "chmod 777" "npm publish" nc; do
   it "$cmd is denied" 'in_layer deny "Bash($cmd *)"'

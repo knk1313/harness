@@ -20,7 +20,14 @@
       "Bash(ping *)",
       "Bash(npm run *)",
       "Bash(npm test *)",
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm run *)",
+      "Bash(pnpm lint *)",
+      "Bash(yarn test *)",
+      "Bash(yarn run *)",
+      "Bash(yarn lint *)",
+      "Bash(bun test *)"
     ],
     "ask": [
       "Bash(rm *)",
@@ -52,8 +59,6 @@
       "Bash(npm install *)",
       "Bash(npm ci *)",
       "Bash(bun install *)",
-      "Bash(yarn *)",
-      "Bash(pnpm *)",
       "Bash(pip install *)",
       "Bash(uv add *)",
       "Bash(brew *)",
@@ -63,7 +68,17 @@
       "Bash(git branch -f *)",
       "Bash(git branch --force *)",
       "Bash(git branch -m *)",
-      "Bash(git branch -M *)"
+      "Bash(git branch -M *)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm i *)",
+      "Bash(pnpm add *)",
+      "Bash(pnpm dlx *)",
+      "Bash(pnpm exec *)",
+      "Bash(yarn)",
+      "Bash(yarn install *)",
+      "Bash(yarn add *)",
+      "Bash(yarn dlx *)",
+      "Bash(yarn exec *)"
     ],
     "deny": [
       "Bash(sudo *)",
@@ -170,7 +185,10 @@
       "Bash(rg *.env.staging)",
       "Bash(cat *secrets.json)",
       "Bash(rg *secrets.json)",
-      "Bash(rg *.netrc)"
+      "Bash(rg *.netrc)",
+      "Bash(pnpm publish *)",
+      "Bash(yarn publish *)",
+      "Bash(yarn npm publish *)"
     ]
   }
 }
