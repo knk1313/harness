@@ -8,7 +8,7 @@ group "形と重複"
 it "template is valid JSON" 'jq empty "$tpl"'
 it "template has exactly the layers allow, ask, and deny" \
   '[ "$(jq -c "[.permissions|keys[]]|sort" "$tpl")" = "[\"allow\",\"ask\",\"deny\"]" ]'
-it "template has no key besides permissions" '[ "$(jq -c "keys" "$tpl")" = "[\"permissions\"]" ]'
+it "template has no key besides hooks and permissions" '[ "$(jq -c "keys" "$tpl")" = "[\"hooks\",\"permissions\"]" ]'
 it "template does not set a default mode" '! jq -e ".permissions.defaultMode" "$tpl" >/dev/null'
 it "every rule is a tool name with an optional parenthesized pattern" \
   '[ "$(jq "[.permissions[][]|select(test(\"^[A-Za-z]+(\\\\(.+\\\\))?\$\")|not)]|length" "$tpl")" = 0 ]'
@@ -78,6 +78,14 @@ for form in "drop" "clear"; do
 done
 it "git checkout -- and git checkout . are denied" \
   'in_layer deny "Bash(git checkout -- *)" && in_layer deny "Bash(git checkout .)"'
+
+group "シェルでの書き込みを止めるフック"
+hookcmd='bash "$CLAUDE_PROJECT_DIR/.claude/hooks/no-shell-write.sh"'
+it "template has exactly one hook, a PreToolUse hook on Bash" \
+  '[ "$(jq -c "[.hooks|to_entries[]|.key as \$e|.value[]|[\$e,.matcher,(.hooks|length)]]" "$tpl")" = "[[\"PreToolUse\",\"Bash\",1]]" ]'
+it "the hook runs the script under .claude/hooks of the project through bash, so it needs no exec bit" \
+  '[ "$(jq -r ".hooks.PreToolUse[0].hooks[0]|select(.type==\"command\").command" "$tpl")" = "$hookcmd" ]'
+it "the script the hook runs exists in the templates" '[ -f "$root/templates/setup/hooks/no-shell-write.sh" ]'
 
 group "主な決めのルール"
 for cmd in sudo eval "sh -c" "bash -c" "chmod 777" "npm publish" nc; do
