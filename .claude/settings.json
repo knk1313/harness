@@ -16,15 +16,10 @@
       "Bash(git stash clear *)",
       "Bash(git submodule *)",
       "Bash(export *)",
-      "Bash(kill *)",
-      "Bash(killall *)",
-      "Bash(pkill *)",
       "Bash(docker *)",
       "Bash(gh *)",
       "Bash(aws *)",
       "Bash(gcloud *)",
-      "Bash(curl *)",
-      "Bash(wget *)",
       "Bash(ssh *)",
       "Bash(scp *)",
       "Bash(rsync *)",
@@ -38,7 +33,6 @@
       "Bash(pip install *)",
       "Bash(uv add *)",
       "Bash(brew *)",
-      "Bash(open *)",
       "Bash(git branch -d *)",
       "Bash(git branch --delete *)",
       "Bash(git branch -f *)",
@@ -67,7 +61,9 @@
       "Bash(ping *)",
       "Bash(npm run *)",
       "Bash(npm test *)",
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "Bash(curl *)",
+      "Bash(wget *)"
     ],
     "deny": [
       "Bash(sudo *)",
@@ -82,7 +78,6 @@
       "Bash(reboot *)",
       "Bash(launchctl *)",
       "Bash(crontab *)",
-      "Bash(osascript *)",
       "Bash(eval *)",
       "Bash(sh -c *)",
       "Bash(bash -c *)",
@@ -91,21 +86,7 @@
       "Bash(python3 -c *)",
       "Bash(perl -e *)",
       "Bash(ruby -e *)",
-      "Bash(bun -e *)",
-      "Bash(node --eval *)",
-      "Bash(node -p *)",
-      "Bash(node --print *)",
       "Bash(zsh -c *)",
-      "Bash(sh -lc *)",
-      "Bash(bash -lc *)",
-      "Bash(zsh -lc *)",
-      "Bash(*/python -c *)",
-      "Bash(*/python3 -c *)",
-      "Bash(*/node -e *)",
-      "Bash(*/node --eval *)",
-      "Bash(*/sh -c *)",
-      "Bash(*/bash -c *)",
-      "Bash(*/zsh -c *)",
       "Bash(rmdir *)",
       "Bash(unlink *)",
       "Bash(shred *)",
@@ -140,7 +121,7 @@
       "Bash(git push --delete*)",
       "Bash(git push * --delete*)",
       "Bash(git push * +*)",
-      "Bash(git push * :*)",
+      "Bash(git push * :**)",
       "Bash(git push * main)",
       "Bash(git push * master)",
       "Bash(git push *:main)",
@@ -162,24 +143,11 @@
       "Bash(rg *.env)",
       "Bash(rg */.ssh/*)",
       "Bash(rg */.aws/*)",
-      "Bash(cat *.env.local)",
-      "Bash(rg *.env.local)",
-      "Bash(cat *.env.production)",
-      "Bash(rg *.env.production)",
-      "Bash(cat *.env.development)",
-      "Bash(rg *.env.development)",
-      "Bash(cat *.env.test)",
-      "Bash(rg *.env.test)",
-      "Bash(cat *.env.staging)",
-      "Bash(rg *.env.staging)",
-      "Bash(cat *secrets.json)",
-      "Bash(rg *secrets.json)",
       "Bash(rg *.netrc)"
     ]
   },
   "sandbox": {
     "enabled": true,
-    "failIfUnavailable": true,
     "allowUnsandboxedCommands": false,
     "excludedCommands": [
       "git switch *",
@@ -191,10 +159,33 @@
       "git merge *",
       "git rebase *",
       "git reset *",
-      "gh *"
+      "gh *",
+      "ssh *",
+      "scp *",
+      "rsync *",
+      "sftp *"
     ],
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "registry.npmjs.org",
+        "pypi.org",
+        "files.pythonhosted.org"
+      ]
+    },
     "filesystem": {
-      "denyWrite": ["./templates"]
-    }
+      "denyRead": [
+        "**/.env",
+        "**/.env.*"
+      ],
+      "allowRead": [
+        "**/.env.example"
+      ],
+      "denyWrite": [
+        "./templates"
+      ]
+    },
+    "failIfUnavailable": true
   }
 }

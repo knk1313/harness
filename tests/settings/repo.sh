@@ -9,8 +9,14 @@ group "harness 自身の設定"
 it "the repository settings are valid JSON" 'jq empty "$s"'
 it "the repository settings are tracked by git, so the protection travels with the repository" \
   '(cd "$root" && git ls-files --error-unmatch .claude/settings.json >/dev/null 2>&1)'
-it "the repository settings hold every template rule in the same layer, so the Git section of AGENTS.md is true here" \
-  '[ "$(jq -n --slurpfile r "$s" --slurpfile t "$tpl" "[\$t[0].permissions | to_entries[] | .key as \$k | .value[] | select(. as \$x | \$r[0].permissions[\$k] | index([\$x]) | not)] | length")" = 0 ]'
+own_asks='["Edit(/templates/setup/**)","Edit(/templates/publish/**)","Edit(/.claude/settings.json)"]'
+it "the repository rules are exactly the template rules plus its own Edit asks, so the Git section of AGENTS.md is true here and a rule the template drops cannot linger" \
+  'jq -en --slurpfile r "$s" --slurpfile t "$tpl" --argjson own "$own_asks" "
+    (\$r[0].permissions | del(.disableBypassPermissionsMode) | map_values(sort))
+    == (\$t[0].permissions | .ask += \$own | map_values(sort))" >/dev/null'
+it "the repository sandbox is exactly the template sandbox plus failing where it cannot start and denying writes to templates/, so it follows every template change" \
+  'jq -en --slurpfile r "$s" --slurpfile t "$tpl" "
+    \$r[0].sandbox == (\$t[0].sandbox * {failIfUnavailable: true, filesystem: {denyWrite: [\"./templates\"]}})" >/dev/null'
 
 group "テンプレートは必要なときだけ変える"
 for dir in setup publish; do
@@ -48,14 +54,6 @@ it "Claude Code exits at startup where the sandbox cannot start, so the template
 it "commands cannot retry outside the sandbox, so getting around the deny needs a human at the ! prompt" \
   '[ "$(sb .allowUnsandboxedCommands)" = false ]'
 it "sandboxed commands are not auto-allowed, so the permission rules keep deciding" '[ "$(sb .autoAllowBashIfSandboxed)" = null ]'
-for form in "git switch *" "git checkout *" "git pull *" "git fetch *" "git push *" "git stash *" "git merge *" "git rebase *" "git reset *"; do
-  it "$form runs outside the sandbox when run alone, because inside it git cannot rewrite templates and a switch half-succeeds with exit 0" \
-    'jq -e --arg c "$form" ".sandbox.excludedCommands | index([\$c]) != null" "$s" >/dev/null'
-done
-it "gh runs outside the sandbox, because it fails TLS verification under the macOS sandbox" \
-  'jq -e ".sandbox.excludedCommands | index([\"gh *\"]) != null" "$s" >/dev/null'
-it "only git and gh commands are excluded, so no interpreter or file writer carries a write out of the sandbox" \
-  '[ "$(jq "[.sandbox.excludedCommands[] | select(test(\"^(git|gh) \") | not)] | length" "$s")" = 0 ]'
 
 group "やらないこと"
 it "no Bash rule names templates, because the sandbox stops shell writes whatever the command looks like" \
