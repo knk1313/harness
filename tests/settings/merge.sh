@@ -43,6 +43,8 @@ bash "$merge" "$repo" --write >/dev/null 2>&1
 s="$repo/.claude/settings.json"
 it "it keeps a sandbox value the user set, even one that turns the sandbox off, because the user chose it" '[ "$(jq ".sandbox.enabled" "$s")" = false ]'
 it "it does not list a sandbox value the user already set" '! echo "$out" | grep -q "^+ sandbox enabled "'
+it "it lists a kept user value that differs from the template as = sandbox key value, so the human approving the list sees the sandbox stays off" \
+  'echo "$out" | grep -qxF "= sandbox enabled false (kept; template: true)"'
 it "it adds the sandbox values the user did not set" '[ "$(jq ".sandbox.allowUnsandboxedCommands" "$s")" = false ]'
 it "it keeps existing list entries first, adds the template entries after, and does not duplicate them" \
   '[ "$(jq -c ".sandbox.excludedCommands[0:2]" "$s")" = "[\"docker *\",\"gh *\"]" ] && [ "$(jq "[.sandbox.excludedCommands[]|select(.==\"gh *\")]|length" "$s")" = 1 ]'

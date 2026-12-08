@@ -33,13 +33,15 @@ if [ "$mode" = "--write" ]; then
   tmp=$(mktemp "$repo/.claude/settings.json.XXXXXX")
   printf '%s\n' "$merged" > "$tmp" && mv "$tmp" "$target"
 else
-  jq -rn --argjson e "$existing" --argjson m "$merged" '
+  jq -rn --argjson e "$existing" --argjson m "$merged" --slurpfile t "$tpl" '
     (("allow", "ask", "deny") as $k
       | ($m.permissions[$k] - ($e.permissions[$k] // []))[] | "+ \($k) \(.)"),
-    (($e.sandbox // {}) as $es | $m.sandbox | paths as $p | getpath($p) as $v
+    (($e.sandbox // {}) as $es | ($t[0].sandbox) as $ts | $m.sandbox | paths as $p | getpath($p) as $v
       | select(($p | map(type) | index("number")) == null)
       | ($p | join(".")) as $name
       | if ($v | type) == "array" then ($v - ($es | getpath($p) // []))[] | "+ sandbox \($name) \(.)"
-        elif ($v | type) != "object" and ($es | getpath($p)) == null then "+ sandbox \($name) \($v)"
+        elif ($v | type) == "object" then empty
+        elif ($es | getpath($p)) == null then "+ sandbox \($name) \($v)"
+        elif ($ts | getpath($p)) != null and ($ts | getpath($p)) != $v then "= sandbox \($name) \($v) (kept; template: \($ts | getpath($p)))"
         else empty end)'
 fi
