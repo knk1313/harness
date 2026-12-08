@@ -12,11 +12,13 @@ out=$(bash "$merge" "$repo" 2>&1); code=$?
 it "without --write, it exits successfully" '[ "$code" = 0 ]'
 it "without --write, it creates no file" '[ ! -e "$repo/.claude/settings.json" ]'
 it "without --write, it lists every rule to add as + layer rule" 'echo "$out" | grep -q "^+ deny Bash(sudo \*)"'
+it "without --write, it lists a sandbox value to add as + sandbox key value" 'echo "$out" | grep -qxF "+ sandbox enabled true"'
+it "without --write, it lists each sandbox list entry on its own line" 'echo "$out" | grep -qxF "+ sandbox excludedCommands git switch *"'
 
 group "--write で書く"
 bash "$merge" "$repo" --write >/dev/null 2>&1
 it "with --write, it creates settings.json from the template" \
-  '[ "$(jq -S .permissions "$repo/.claude/settings.json")" = "$(jq -S .permissions "$tpl")" ]'
+  '[ "$(jq -S "[.permissions, .sandbox]" "$repo/.claude/settings.json")" = "$(jq -S "[.permissions, .sandbox]" "$tpl")" ]'
 before=$(cat "$repo/.claude/settings.json")
 bash "$merge" "$repo" --write >/dev/null 2>&1
 it "a second --write leaves the file unchanged" '[ "$(cat "$repo/.claude/settings.json")" = "$before" ]'
@@ -33,8 +35,24 @@ it "it does not duplicate a rule that already exists" '[ "$(jq "[.permissions.de
 it "it puts existing rules before added ones" '[ "$(jq -r ".permissions.deny[0]" "$s")" = "Bash(sudo *)" ]'
 it "it adds the template rules" 'jq -e ".permissions.ask|index(\"Bash(rm *)\")" "$s" >/dev/null'
 
+group "既存の sandbox を残す"
+repo=$(newrepo)
+echo '{"sandbox":{"enabled":false,"excludedCommands":["docker *","gh *"],"filesystem":{"denyWrite":["./vendor"]}}}' > "$repo/.claude/settings.json"
+out=$(bash "$merge" "$repo")
+bash "$merge" "$repo" --write >/dev/null 2>&1
+s="$repo/.claude/settings.json"
+it "it keeps a sandbox value the user set, even one that turns the sandbox off, because the user chose it" '[ "$(jq ".sandbox.enabled" "$s")" = false ]'
+it "it does not list a sandbox value the user already set" '! echo "$out" | grep -q "^+ sandbox enabled "'
+it "it lists a kept user value that differs from the template as = sandbox key value, so the human approving the list sees the sandbox stays off" \
+  'echo "$out" | grep -qxF "= sandbox enabled false (kept; template: true)"'
+it "it adds the sandbox values the user did not set" '[ "$(jq ".sandbox.allowUnsandboxedCommands" "$s")" = false ]'
+it "it keeps existing list entries first, adds the template entries after, and does not duplicate them" \
+  '[ "$(jq -c ".sandbox.excludedCommands[0:2]" "$s")" = "[\"docker *\",\"gh *\"]" ] && [ "$(jq "[.sandbox.excludedCommands[]|select(.==\"gh *\")]|length" "$s")" = 1 ]'
+it "it keeps sandbox keys the template does not have" '[ "$(jq -c ".sandbox.filesystem.denyWrite" "$s")" = "[\"./vendor\"]" ]'
+it "it does not list a list entry that already exists" '! echo "$out" | grep -qxF "+ sandbox excludedCommands gh *"'
+
 group "使えない既存の設定とパス"
-for shape in '{ broken' '' '[]' '{"permissions":[]}' '{"permissions":{"allow":"x"}}'; do
+for shape in '{ broken' '' '[]' '{"permissions":[]}' '{"permissions":{"allow":"x"}}' '{"sandbox":[]}' '{"sandbox":{"enabled":"yes"}}' '{"sandbox":{"excludedCommands":"gh *"}}'; do
   repo=$(newrepo)
   printf '%s' "$shape" > "$repo/.claude/settings.json"
   bash "$merge" "$repo" --write >/dev/null 2>&1; code=$?
