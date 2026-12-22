@@ -146,8 +146,10 @@ it "without --base, compares with the merge-base, so later commits of the base b
   '[ "$(meta base)" = "$(git -C "$r" merge-base main HEAD)" ] && patch_has "+on-work" && ! patch_has on-main-later'
 commit "$r" w2.txt second
 run "$r" --base HEAD~1
-it "--base compares with the given ref itself" \
+it "--base compares with the merge-base of the given ref, which is the ref itself when it is an ancestor" \
   '[ "$(meta base)" = "$(git -C "$r" rev-parse HEAD~1)" ] && patch_has "+second" && ! patch_has "+on-work"'
+run "$r" --base main
+it "with --base, later commits of the given branch are not in the diff" 'patch_has "+on-work" && ! patch_has on-main-later'
 run --base HEAD~1 "$r"
 it "--base may come before the repository" '[ "$code" = 0 ] && patch_has "+second"'
 

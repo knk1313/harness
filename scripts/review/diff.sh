@@ -31,14 +31,14 @@ unset GIT_DIFF_OPTS GIT_EXTERNAL_DIFF
 unset GIT_LITERAL_PATHSPECS
 
 if [ -n "$base_ref" ]; then
-  base=$(git rev-parse -q --verify --end-of-options "$base_ref^{commit}") || die "基準が見つからない: $base_ref"
+  git rev-parse -q --verify --end-of-options "$base_ref^{commit}" >/dev/null || die "基準が見つからない: $base_ref"
 else
   for ref in refs/remotes/origin/HEAD refs/remotes/origin/main refs/remotes/origin/master refs/heads/main refs/heads/master; do
     git rev-parse -q --verify "$ref^{commit}" >/dev/null && { base_ref="$ref"; break; }
   done
   [ -n "$base_ref" ] || die "基準が見つからない（origin/HEAD、origin/main、origin/master、main、master がない）。--base で指定する"
-  base=$(git merge-base "$base_ref" HEAD 2>/dev/null) || die "基準が見つからない（$base_ref と HEAD に共通の祖先がない）。--base で指定する"
 fi
+base=$(git merge-base "$base_ref^{commit}" HEAD 2>/dev/null) || die "基準が見つからない（$base_ref と HEAD に共通の祖先がない）。--base で指定する"
 head=$(git rev-parse -q --verify HEAD || echo none)
 
 out=$(mktemp -d "${TMPDIR:-/tmp}/harness-review.XXXXXX") || die "一時フォルダを作れない"
