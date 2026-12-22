@@ -22,12 +22,25 @@ group "design-handoff"
 it "design-handoff is written in English, apart from the description and the stop word that implementer returns" \
   '! awk "/^---\$/{n++;next} n>=2" "$handoff" | sed "s/途中で停止//g" | LC_ALL=C grep -q "[^ -~]"'
 it "design-handoff keeps the exact stop word that implementer returns" 'grep -qF "途中で停止" "$handoff"'
-it "design-handoff says to report a missing implementer agent before starting" \
-  'grep -q "implementer.md.*If it is missing, say so before starting" "$handoff"'
+it "design-handoff hands off to the agent that this plugin ships" 'section "$handoff" "Hand off to implementer" | grep -q "harness:implementer"'
+it "design-handoff names a fallback agent, and reports before starting when there is none" \
+  'grep -q "^Prerequisite: .*harness:implementer.*If neither exists, say so before starting" "$handoff"'
 it "design-handoff writes the plan in the language of the user" 'section "$handoff" "Write the plan file" | grep -q "language the user writes in"'
 it "design-handoff commits or opens a PR only when the user asks" 'section "$handoff" "Review and report" | grep -q "only when the user asks"'
+
+agent="$root/agents/implementer.md"
+group "implementer エージェント"
+it "implementer ships with the plugin, so design-handoff works without a file prepared by the user" '[ -f "$agent" ] && front "$agent" | grep -qx "name: implementer"'
+it "implementer always runs on sonnet, which is the point of the handoff" 'front "$agent" | grep -qx "model: sonnet"'
+it "implementer cannot start other agents" 'front "$agent" | grep "^tools: " | grep -qvE "Agent|Task"'
+it "implementer takes only the plan path and the unit ID" 'grep -q "path of a plan file and the ID of one work unit" "$agent"'
+it "implementer changes only the files that the unit lists" 'grep -q "Change only the files listed for the unit" "$agent"'
+it "implementer stops instead of deciding a design question" 'grep -q "Do not decide it yourself" "$agent"'
+it "implementer returns the same stop word that design-handoff waits for" 'grep -qF "途中で停止" "$agent"'
+it "implementer does not commit, push, or open a PR" 'grep -q "Do not commit, push, or open a PR" "$agent"'
+it "implementer reports briefly, without whole files of code" 'grep -q "Do not paste whole files" "$agent"'
 for readme in README.md README.en.md; do
-  it "$readme names the implementer agent file that the user has to prepare" 'grep -qF "~/.claude/agents/implementer.md" "$root/$readme"'
+  it "$readme lists the implementer agent" 'grep -qF "](agents/implementer.md)" "$root/$readme"'
 done
 
 group "create-pr"

@@ -11,7 +11,7 @@ To break the design down, apply the ideas of the task-breakdown skill to an impl
 
 Reply in the user's language.
 
-Prerequisite: `~/.claude/agents/implementer.md` (an agent definition with `model: sonnet`) exists. If it is missing, say so before starting the work.
+Prerequisite: the `implementer` agent that ships with this plugin (`harness:implementer`, on `model: sonnet`) can be started. When this skill was installed on its own, use an `implementer` agent the user has set up, such as `~/.claude/agents/implementer.md`. If neither exists, say so before starting the work.
 
 ## When not to use it
 
@@ -131,7 +131,7 @@ When the plan is ready, show the user the main points in three to five lines. If
 
 ## 9. Hand off to implementer
 
-- Call one implementer per work unit. Pass only the path of the plan file and the ID of the unit. Do not paste the conversation or code
+- Call one `harness:implementer` per work unit (or the user's own `implementer`, when this skill was installed on its own). Pass only the path of the plan file and the ID of the unit. Do not paste the conversation or code
 - Call units whose files do not overlap in parallel, and units that depend on each other in order
 - When implementer returns "途中で停止" (stopped partway), fix the plan file, then hand off the same unit again. Do not take over the implementation yourself
 

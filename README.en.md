@@ -43,7 +43,7 @@ Claude reads these on its own when a request matches.
 | Skill | What it does |
 | --- | --- |
 | [diff-review](skills/diff-review/SKILL.md) | Reviews a diff with fixed lenses. `/harness:review` reads it too |
-| [design-handoff](skills/design-handoff/SKILL.md) | Designs with a higher-tier model, writes a plan file, and hands the implementation to an `implementer` subagent. Prepare `~/.claude/agents/implementer.md` with `model: sonnet` first |
+| [design-handoff](skills/design-handoff/SKILL.md) | Designs with a higher-tier model, writes a plan file, and hands the implementation to [implementer](agents/implementer.md) |
 | [create-pr](skills/create-pr/SKILL.md) | Creates or updates a PR following the repository procedures and PR template |
 
 ## Layout
@@ -52,6 +52,7 @@ Claude reads these on its own when a request matches.
 | --- | --- |
 | `commands/` | Command procedures |
 | `skills/` | The skills themselves |
+| `agents/` | Subagents the skills call. `implementer` implements one work unit of a plan on Sonnet |
 | `scripts/` | Scripts the commands call |
 | `templates/` | Files the commands fill in and place |
 | `tests/` | Contract tests for the scripts and templates |
