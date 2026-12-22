@@ -20,7 +20,7 @@ Work from the repository root.
 | YAML validity | `ruby -ryaml -e 'ARGV.each { \|f\| YAML.load_file(f) }' templates/publish/dependabot.yml` |
 | Tests | `for f in tests/*/*.sh; do bash "$f"; done` |
 | Plugin validation | `claude plugin validate .` |
-| Try the commands | Run `/harness:setup` and `/harness:publish` in an empty repository |
+| Try the commands | Run each `/harness:` command in an empty repository |
 
 ## Verify before finishing
 
