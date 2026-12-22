@@ -46,6 +46,20 @@ Claude reads these on its own when a request matches.
 | [design-handoff](skills/design-handoff/SKILL.md) | Designs with a higher-tier model, writes a plan file, and hands the implementation to [implementer](agents/implementer.md) |
 | [create-pr](skills/create-pr/SKILL.md) | Creates or updates a PR following the repository procedures and PR template |
 
+## Usage breakdown
+
+Shows what used your tokens, from the session records on your machine (read-only). It is not a command, so run it from a clone of this repository.
+
+```text
+bash scripts/usage/report.sh [--days N] [record directory]
+```
+
+- Defaults to the last 7 days and `~/.claude/projects`. Needs bash and jq
+- Shows tokens by model, project, and day, calls by tool, files read again and again, and context added by hooks and the like, split into the main session (main) and subagents (sub). The output is in Japanese
+- `edits` is the number of editing tool calls (Edit, Write, and so on) that model made
+- It prints no message text or commands. It does print file and directory paths, so check them before sharing
+- The record format is not officially guaranteed, so a Claude Code update can leave numbers out
+
 ## Layout
 
 | Path | Contents |
@@ -53,7 +67,7 @@ Claude reads these on its own when a request matches.
 | `commands/` | Command procedures |
 | `skills/` | The skills themselves |
 | `agents/` | Subagents the skills call. `implementer` implements one work unit of a plan on Sonnet |
-| `scripts/` | Scripts the commands call |
+| `scripts/` | Scripts the commands call, and the usage report you run by hand |
 | `templates/` | Files the commands fill in and place |
 | `tests/` | Contract tests for the scripts and templates |
 | `references/` | Material the commands read only when needed |
