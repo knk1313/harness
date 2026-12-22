@@ -179,7 +179,7 @@ while IFS=$'\037' read -r purpose kind cmd; do
     printf 'run\t%s\t%s\n' "$purpose" "$cmd"
     continue
   fi
-  bash -c "$cmd" >"$log" 2>&1 </dev/null
+  bash -e -c "$cmd" >"$log" 2>&1 </dev/null
   code=$?
   if [ "$code" = 0 ]; then
     passed=$((passed + 1))

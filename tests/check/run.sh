@@ -159,6 +159,9 @@ check "$repo"
 it "it runs at the repository root in table order, keeps going after a failure, and prints one line per check with the exit code of a failed one" \
   '[ "$out" = "$(line FAIL Tests false "(exit 1)"; echo; line ok Lint "[ -f AGENTS.md ]"; echo; line FAIL Build "exit 3" "(exit 3)"; echo; line skip Check no-such-tool-xyz "(not found: no-such-tool-xyz)"; echo; echo "1 passed, 2 failed, 1 skipped")" ]'
 it "it exits 1 when any check fails" '[ "$code" = 1 ]'
+repo=$(newrepo '| Tests | `for c in true false true; do "$c"; done` |')
+check "$repo"
+it "it fails a loop in which one item fails, even when the last item succeeds" '[ "$code" = 1 ] && has "0 passed, 1 failed, 0 skipped"'
 repo=$(newrepo '| Tests | `for i in $(seq 1 50); do echo "line$i"; done; echo err >&2; false` |' '| Lint | `echo quiet` |')
 check "$repo"
 it "for a failed check only, it prints the last 40 lines of stdout and stderr, indented" \
