@@ -52,7 +52,18 @@ The AGENTS.md rules (do not operate git, the commit prefixes, and so on) are the
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/setup/merge-settings.sh <repository path>
 ```
 
-It prints what it adds: rules (`+ layer rule`) and sandbox values (`+ sandbox key value`). It also prints the rules it removes (`- layer rule`): only those an older template added and `templates/setup/retired.json` lists, from the layer listed there. A rule the user wrote with the same text is removed too, so show the `-` lines one by one and ask which to keep. For each one to keep, add `--keep "<layer> <rule>"` to both runs, the listing and `--write` (example: `--keep "ask Bash(curl *)"`). A kept rule is not remembered, so the next setup lists it again. Existing settings are kept, including sandbox values the user set; a kept value that differs from the template is shown as `= sandbox key value (kept; template: ...)`, so tell the user about it (for example, the sandbox stays off). The sandbox confines Bash commands at the OS level; tell the user that commands needing a network host not in `sandbox.network.allowedDomains` will ask in the default mode, and that a tool that fails inside it can be added to `sandbox.excludedCommands`. Show the list to the user, get approval, then run the same command with `--write`. Tell the user not to use `bypassPermissions`, because `ask` is skipped in that mode. In an untrusted repository `allow` is ignored, so after writing, tell the user to open that repository once and trust it.
+It prints what it adds: rules (`+ layer rule`) and sandbox values (`+ sandbox key value`). It also prints the rules it removes (`- layer rule`): only those an older template added and `templates/setup/retired.json` lists, from the layer listed there. A rule the user wrote with the same text is removed too, so show the `-` lines one by one and ask which to keep. For each one to keep, add `--keep "<layer> <rule>"` to both runs, the listing and `--write` (example: `--keep "ask Bash(curl *)"`). A kept rule is not remembered, so the next setup lists it again. Existing settings are kept, including sandbox values the user set; a kept value that differs from the template is shown as `= sandbox key value (kept; template: ...)`, so tell the user about it (for example, the sandbox stays off). The sandbox confines Bash commands at the OS level; tell the user that commands needing a network host not in `sandbox.network.allowedDomains` will ask in Manual mode and go to the classifier in auto mode, and that a tool that fails inside it can be added to `sandbox.excludedCommands`. Show the list to the user, get approval, then run the same command with `--write`.
+
+Tell the user how the rules work with the permission mode. Commands no rule names, such as `npm install`, `git push` to a working branch, `gh`, and `rm`, are left to the mode.
+
+| Way of working | Start with | What happens to those commands |
+| --- | --- | --- |
+| Watching as it goes | `claude --permission-mode default` (Manual) | A human is asked |
+| Leaving it to finish | `claude --permission-mode auto` | The auto mode classifier reviews them, and nobody is asked unless it keeps blocking |
+
+`ask` rules prompt in both modes. Recent versions of Claude Code start in auto mode, so someone who wants to be asked has to choose Manual. `defaultMode` set to `auto` has no effect in a repository's settings, so setup does not write it.
+
+Tell the user not to use `bypassPermissions`, because `ask` is skipped in that mode. In an untrusted repository `allow` is ignored, so after writing, tell the user to open that repository once and trust it.
 
 ## 4. Check and report
 

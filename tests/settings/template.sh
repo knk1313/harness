@@ -30,12 +30,13 @@ it "export is in no layer, because each Bash call starts a new shell and an expo
   '[ "$(jq "[.permissions[][]|strings|select(. == \"Bash(export *)\")]|length" "$tpl")" = 0 ]'
 
 group "git push"
-it "git push asks by default" 'in_layer ask "Bash(git push *)"'
+it "git push to a working branch matches no rule, so the permission mode decides it, while the denies below still stop main, master, force, and delete" \
+  '! matched "git push -u origin feat/x" && matched "git push origin main" deny && matched "git push --force origin feat/x" deny'
 for form in "--force*" "* --force*" "-f*" "* -f*" "--delete*" "* --delete*" "* +*" "* main" "* master" "*:main" "*:master"; do
   it "git push $form is denied" 'in_layer deny "Bash(git push $form)"'
 done
-it "git push * :** denies deleting a remote branch with an empty source (git push origin :feature), while git push origin HEAD:feature still asks" \
-  'in_layer deny "Bash(git push * :**)"'
+it "git push * :** denies deleting a remote branch with an empty source (git push origin :feature), while git push origin HEAD:feature matches no rule" \
+  'in_layer deny "Bash(git push * :**)" && ! matched "git push origin HEAD:feature"'
 it "no rule ends with :*, because Claude Code reads a trailing :* as a literal prefix and never expands the * before it" \
   '[ "$(jq "[.permissions[][]|strings|select(endswith(\":*)\"))]|length" "$tpl")" = 0 ]'
 
@@ -106,10 +107,29 @@ it "git checkout -- and git checkout . are denied" \
 it "git checkout <rev> -- <path> is denied, because it discards uncommitted changes without a prompt and runs outside the sandbox" \
   'in_layer deny "Bash(git checkout * -- *)"'
 
-group "外の中身が入る入口"
-for cmd in "git fetch" "git pull"; do
-  it "$cmd asks, because it runs outside the sandbox and can bring any remote's content into files the sandbox protects, such as .claude/settings.json" \
-    'in_layer ask "Bash($cmd *)" && ! in_layer allow "Bash($cmd *)"'
+for c in "git push origin main --tags" "git push origin main --no-verify" "git push origin main feat/x" "git push origin master --tags" "git push origin HEAD:main --tags" "git push origin refs/heads/main" "git push origin HEAD:refs/heads/main" "git push origin refs/heads/master --tags" \
+  "git push -uf origin feat/x" "git push origin -uf feat/x" "git push -d origin feat/x" "git push origin -d feat/x" "git push --mirror" "git push origin --mirror" "git push --prune origin" "git push origin --prune" "git push --all" "git push origin --all"; do
+  it "$c is denied, because no ask rule catches what the push denies miss" 'matched "$c" deny'
+done
+for c in "git push -u origin feat/x" "git push origin feat/main-menu" "git push origin fix/master-key" "git push origin refs/heads/maintenance" "git push origin feat/x --tags" "git push origin docs/all"; do
+  it "$c is not denied, because the push denies must not catch a working branch" '! matched "$c" deny'
+done
+for c in "git push" "git push origin HEAD"; do
+  it "limit: $c while on main matches no rule, because a rule sees only the text of the command; the permission mode and branch protection on GitHub decide it" '! matched "$c"'
+done
+
+group "ask は人が必ず決めるものだけに絞る"
+it "ask holds exactly the commands that reach remote machines or cloud accounts and the git forms that lose local work, because an ask rule prompts even in auto mode and stops an unattended run" \
+  '[ "$(jq -c ".permissions.ask | sort" "$tpl")" = "$(jq -nc "[\"aws\",\"gcloud\",\"ssh\",\"scp\",\"rsync\",\"sftp\",\"git stash drop\",\"git stash clear\",(\"-D\",\"-d\",\"--delete\",\"-f\",\"--force\",\"-m\",\"-M\" | \"git branch \" + .)] | map(\"Bash(\" + . + \" *)\") | sort")" ]'
+it "the git branch and git stash forms stay in ask, because the git branch and git stash allow rules would otherwise pass them without any review" \
+  'in_layer allow "Bash(git branch *)" && in_layer allow "Bash(git stash *)" && matched "git branch -D x" ask && matched "git stash drop" ask'
+
+group "モードに任せるコマンド（どの層にも書かない。Manual では人に聞き、auto では分類器が審査する）"
+for c in "rm x" "mv a b" "git push origin feat/x" "git fetch" "git pull" "git reset --hard" "git rebase main" "git merge x" "git clean -fd" "git submodule update" \
+  "gh pr create" "docker build ." "brew install x" "bunx x" "npm install" "npm ci" "bun install" "pip install x" "uv add x" \
+  "pnpm install" "pnpm i" "pnpm add x" "pnpm dlx x" "pnpm exec x" "pnpm create x" "pnpm update" "pnpm up" "pnpm remove x" "pnpm env x" "pnpm self-update" \
+  "yarn" "yarn install" "yarn add x" "yarn dlx x" "yarn exec x" "yarn create x" "yarn up x" "yarn upgrade" "yarn remove x" "yarn set x" "yarn plugin x" "yarn global x"; do
+  it "$c matches no rule: ask would stop an unattended run, and allow would skip both the human and the classifier" '! matched "$c"'
 done
 
 group "テストと lint を確認なしで通す"
@@ -138,21 +158,15 @@ for c in "bun test --preload ./x.ts" "bun test -r ./x.ts" "bun test --import ./x
 done
 it "pnpm lint and yarn test may run a binary of that name when no script has it; the template accepts this, as it accepts that tests run project code" \
   'matched "pnpm lint" allow && matched "yarn test" allow'
-for cmd in "pnpm install" "pnpm i" "pnpm add" "pnpm dlx" "pnpm exec" "pnpm create" "pnpm update" "pnpm up" "pnpm remove" "pnpm env" "pnpm self-update" \
-  "yarn install" "yarn add" "yarn dlx" "yarn exec" "yarn create" "yarn up" "yarn upgrade" "yarn remove" "yarn set" "yarn plugin" "yarn global"; do
-  it "$cmd asks, because it fetches, changes, or runs packages" 'in_layer ask "Bash($cmd *)"'
-done
-it "bare yarn asks, because it installs and no subcommand rule covers it" 'in_layer ask "Bash(yarn)"'
-it "bare pnpm install asks through the trailing space-star rule" 'matched "pnpm install" ask'
 for c in "pnpx x" "pnpm rm x" "pnpm uninstall x" "pnpm upgrade" "yarn --immutable" "yarn upgrade-interactive" "yarn workspace a add b"; do
-  it "$c matches no rule and falls back to the default prompt, because chasing aliases never ends and the sandbox confines what it runs" '! matched "$c"'
+  it "$c matches no rule and is left to the permission mode like the listed spellings, because chasing aliases never ends and the sandbox confines what it runs" '! matched "$c"'
 done
 for cmd in "pnpm publish" "yarn publish" "yarn npm publish" "bun publish"; do
   it "$cmd is denied like npm publish" 'in_layer deny "Bash($cmd *)"'
 done
 
 group "ルールが止めないと決めたこと（ルールは普段の書き方だけを覆い、残りは sandbox が受け持つ）"
-it "git -C . push matches no rule, so it falls back to the default prompt instead of being denied" '! matched "git -C . push"'
+it "git -C . push matches no rule, so the permission mode decides it instead of a deny" '! matched "git -C . push"'
 for c in "head .env" "less .env" "tail ~/.ssh/id_rsa"; do
   it "$c matches no rule, because the sandbox read denies stop every reader and Bash rules cannot list them all" '! matched "$c"'
 done
@@ -163,9 +177,6 @@ done
 group "主な決めのルール"
 for cmd in sudo eval "sh -c" "bash -c" "chmod 777" "npm publish" nc; do
   it "$cmd is denied" 'in_layer deny "Bash($cmd *)"'
-done
-for cmd in rm "git reset" "git rebase" "git merge" "git clean" ssh bunx "npm install"; do
-  it "$cmd asks" 'in_layer ask "Bash($cmd *)"'
 done
 for cmd in "git status" "git diff" "git log" "git commit" "git stash" "git clone" "npm test"; do
   it "$cmd is allowed" 'in_layer allow "Bash($cmd *)"'
@@ -182,9 +193,9 @@ it "sandboxed commands are not auto-allowed, so the ask and deny rules above kee
   '[ "$(sb .autoAllowBashIfSandboxed)" = null ]'
 it "it does not fail when the sandbox is unavailable, so setup does not lock out native Windows, where commands then run unsandboxed" \
   '[ "$(sb .failIfUnavailable)" = null ]'
-it "it allows only GitHub and the main package registries, so curl, git, and npm reach them without a prompt and any other host is asked in the default mode and refused in auto mode" \
+it "it allows only GitHub and the main package registries, so curl, git, and npm reach them without a prompt and any other host is asked in Manual mode and reviewed by the classifier in auto mode" \
   '[ "$(sb .network.allowedDomains)" = "[\"github.com\",\"api.github.com\",\"registry.npmjs.org\",\"pypi.org\",\"files.pythonhosted.org\"]" ]'
-it "it sets no other network key, so an unlisted host still reaches a human instead of being refused outright" \
+it "it sets no other network key, so an unlisted host still reaches a human or the classifier instead of being refused outright" \
   '[ "$(jq -c "[.sandbox.network|keys[]]" "$tpl")" = "[\"allowedDomains\"]" ]'
 it "it denies reading .env and every .env.* file in the sandbox, including names no rule lists" \
   '[ "$(sb .filesystem.denyRead)" = "[\"**/.env\",\"**/.env.*\"]" ]'
