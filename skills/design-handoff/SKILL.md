@@ -3,153 +3,153 @@ name: "design-handoff"
 description: "Claude Codeで、上位モデル(Opus/Fable)で設計して計画ファイルに書き、実装はSonnet固定のimplementerサブエージェントに渡すときに使う。中〜大きめの実装の依頼で使う。"
 ---
 
-# 設計して実装を渡す
+# Design, then hand off the implementation
 
-上位モデル(Opus・Fable)は設計とレビューだけに使い、実装は `model: sonnet` の implementer サブエージェントに任せる。目的は、品質を落とさずに使用量を減らすこと。
+Use the higher-tier model (Opus or Fable) only for design and review, and leave the implementation to the `implementer` subagent, which runs on `model: sonnet`. The aim is to cut usage without losing quality.
 
-設計の分解は task-breakdown スキルの考え方(ゴールの仮説、完了の形を先に決める、4つのWhy、逆算、タテ・ヨコ・ナナメ、So What?)を、実装の依頼に当てはめて使う。implementer は設計の判断をしないため、分解の精度がそのまま実装の質になる。
+To break the design down, apply the ideas of the task-breakdown skill to an implementation request: a goal hypothesis, deciding the finished state first, the four Whys, working backward, looking up, down, sideways, and diagonally, and So What?. `implementer` makes no design decisions, so the precision of the breakdown becomes the quality of the implementation.
 
-前提: `~/.claude/agents/implementer.md`(`model: sonnet` を指定したエージェント定義)があること。なければ作業を始める前にそのことを伝える。
+Prerequisite: `~/.claude/agents/implementer.md` (an agent definition with `model: sonnet`) exists. If it is missing, say so before starting the work.
 
-## 使わないとき
+## When not to use it
 
-変更が小さい(1〜2ファイル、数十行程度)ときは、このスキルを使わない。`/model sonnet` に切り替えてそのまま直すよう提案する。サブエージェントは毎回ファイルを読み直すため、小さな変更では逆に消費が増える。
+Do not use this skill for a small change (one or two files, a few dozen lines). Suggest switching with `/model sonnet` and fixing it directly. A subagent rereads the files every time, so a small change costs more this way.
 
-## 全体の流れ
+## Overall flow
 
-1. モデルを確認する
-2. ゴールの仮説を立てる
-3. 完了の形を先に決める
-4. 4つのWhyで前提と担当を決める
-5. 完了の形から逆算して作業単位を出す
-6. タテ・ヨコ・ナナメで抜けを探す
-7. So What?で削り、粒度をそろえる
-8. 計画ファイルに書く
-9. implementer に渡す
-10. レビューして報告する
+1. Check the model
+2. Form a goal hypothesis
+3. Decide the finished state first
+4. Settle assumptions and owners with the four Whys
+5. Work backward from the finished state to list work units
+6. Look for gaps up, down, sideways, and diagonally
+7. Cut with So What? and even out the size
+8. Write the plan file
+9. Hand off to implementer
+10. Review and report
 
-## 1. モデルを確認する
+## 1. Check the model
 
-今のモデルがOpusかFableであることを確認する。Sonnetなら、設計の質が落ちるので `/model opus` への切り替えを提案する。ユーザーが「難しい設計」と言ったときだけFableを使う。Fableは、Fable専用の週間上限と全体の週間上限の両方を使うため。
+Confirm that the current model is Opus or Fable. On Sonnet the design suffers, so suggest switching with `/model opus`. Use Fable only when the user says the design is hard, because Fable counts against both its own weekly limit and the overall weekly limit.
 
-## 2. ゴールの仮説を立てる
+## 2. Form a goal hypothesis
 
-依頼の言葉は手段であることが多い。誰が、何のためにこの変更を必要としているかを一文で書く。
+The words of a request often describe a means. Write one sentence on who needs this change and what for.
 
-依頼の言葉どおりに分解すると、言われたものだけを作ることになる。ゴールから見ると、依頼の言葉には出てこない作業(前後の処理、既存の機能との整合など)が要ると分かることがある。逆に、言われたものの一部が要らないと分かることもある。
+Breaking down the literal request builds only what was said. Seen from the goal, work that the request never mentions may turn out to be needed (steps before and after, consistency with existing features), and part of what was asked may turn out not to be.
 
-仮説に自信がなく、外れたときのやり直しが大きいときだけ、選択肢をつけて一つ確かめる。
+Ask one question, with options, only when you are unsure of the hypothesis and being wrong would mean a lot of rework.
 
-## 3. 完了の形を先に決める
+## 3. Decide the finished state first
 
-作業単位を出す前に、何が満たされれば終わりかを決める。
+Before listing work units, decide what has to be true for the work to be done.
 
-- 受け入れ条件: 変更のあとに、外から見て何ができるようになるかを、見て分かる形で書く
-- 確認の方法: テスト、型チェック、リント、ビルドのコマンド。手で確かめる必要があれば、その手順
-- 判断する人と基準: ユーザーの確認、CI、PRのレビューなど。リポジトリにレビュー観点やCONTRIBUTINGがあれば、それに従う
+- Acceptance criteria: what becomes possible after the change, seen from outside, in a form that can be checked by looking
+- How to check: the commands for tests, type checks, lint, and build. If something needs checking by hand, the steps
+- Who judges, and by what: the user, CI, PR review, and so on. Follow the review lenses or CONTRIBUTING of the repository if it has them
 
-## 4. 4つのWhyで前提と担当を決める
+## 4. Settle assumptions and owners with the four Whys
 
-| 問い | 確かめること | 計画への効き方 |
+| Question | What to check | Effect on the plan |
 | --- | --- | --- |
-| Why This | 2の仮説と合っているか | 合わなければゴールを直す |
-| Why You | 誰がやるべきか | 担当を振り分ける(下の表) |
-| Why Now | 期限、前後の作業、他のブランチとの関係 | 順番と、今回やらない範囲を決める |
-| Why Not Yet | 決まっていない仕様、分からない既存コードの動き、外部の待ち | 解消する作業を先頭に置く |
+| Why This | Does it match the hypothesis from step 2 | If not, correct the goal |
+| Why You | Who should do it | Assign owners (table below) |
+| Why Now | Deadlines, work before and after, other branches | Decide the order and what is left out this time |
+| Why Not Yet | Undecided specs, unclear behavior of existing code, waiting on others | Put the work that resolves it first |
 
-担当の振り分けは次のとおり。
+Assign owners as follows.
 
-| 担当 | 任せるもの |
+| Owner | What to give them |
 | --- | --- |
-| 親(Opus・Fable) | 設計の判断、共通の決めごとの確定、レビュー |
-| implementer(Sonnet) | 計画どおりに書けば終わる実装と、そのテスト |
-| ユーザー | 仕様の決定、秘密情報の設定、外部サービスの操作、マージの判断 |
+| Parent (Opus or Fable) | Design decisions, fixing shared conventions, review |
+| implementer (Sonnet) | Implementation that is finished by following the plan, and its tests |
+| User | Deciding specs, setting secrets, operating external services, deciding to merge |
 
-未決の仕様が残っているまま implementer に渡さない。ユーザーに確かめるか、計画に「〇〇とする」と決めて書く。
+Do not hand off to implementer while a spec is undecided. Ask the user, or decide it and write the decision in the plan.
 
-## 5. 完了の形から逆算して作業単位を出す
+## 5. Work backward from the finished state to list work units
 
-完了の形から一つずつ前に戻り、「これができるには、直前に何が終わっていればよいか」を問う。最初の一歩まで戻ったら、順番を逆にして並べる。
+Step back from the finished state one step at a time, asking "for this to be possible, what must be finished just before it?". When you reach the first step, reverse the order and line the steps up.
 
-既存コードの調べものが要るときは、調べる目的と止めどころ(答えたい問い)を決めてから調べる。広く探し回らない。
+When existing code needs investigating, first decide the purpose and the stopping point (the question to answer). Do not search widely without one.
 
-## 6. タテ・ヨコ・ナナメで抜けを探す
+## 6. Look for gaps up, down, sideways, and diagonally
 
-| 方向 | 問い | 見つかるもの |
+| Direction | Question | What it finds |
 | --- | --- | --- |
-| タテの上 | So What | ゴールから見て足りない作業 |
-| タテの下 | どのファイルを、どう変えるか | 変更する場所が決まっていない、粗すぎる作業単位 |
-| ヨコ | 使い回せるものは | リポジトリ内の前例、既存の部品、テストの書き方 |
-| ナナメ | もっと小さくできないか | 一部だけ先に動かす道、既存の仕組みに乗せて新しく作らない道 |
+| Up | So What | Work that is missing when seen from the goal |
+| Down | Which file changes, and how | Work units that are too coarse or have no place to change |
+| Sideways | What can be reused | Precedents in the repository, existing parts, how tests are written |
+| Diagonal | Can it be smaller | A way to get one part working first, or to build on an existing mechanism instead of a new one |
 
-## 7. So What?で削り、粒度をそろえる
+## 7. Cut with So What? and even out the size
 
-各作業単位に「これをやると、完了の形の何が進むか」を問う。答えられないものは削る。
+Ask of each work unit, "what part of the finished state does this move forward?". Cut the ones with no answer.
 
-残った作業単位は、次の粒度にそろえる。
+Bring the remaining units to this size.
 
-- implementer 1回で終わる大きさにする。目安は1〜数ファイル
-- 作業単位どうしで、変更するファイルが重ならないようにする。重なる場合は順番に実行する
-- 完了の条件は、確認のコマンドが通る、など、見て分かる形で書く
-- 先頭は、後の単位が前提にする共通の決めごとを形にするものにする
-- ユーザーの作業は、implementer の単位と分けて書く
+- One implementer run finishes it, roughly one to a few files
+- No two units change the same file. If they must, run them in order
+- The done condition can be checked by looking, such as a check command passing
+- The first unit gives form to the shared conventions that later units rely on
+- Work for the user is written separately from the implementer units
 
-## 8. 計画ファイルに書く
+## 8. Write the plan file
 
-`.claude/plans/<日付>-<短い名前>.md` に次の形で書く。
+Write `.claude/plans/<date>-<short name>.md` in the form below. Write its text, headings included, in the language the user writes in.
 
 ```markdown
-# <計画の名前>
+# <plan name>
 
-ゴールの仮説: <一文>
-完了の形: <受け入れ条件>
-確認のコマンド: <テスト・型チェック・リント・ビルド>
-まだできていない理由: <一つ>
+Goal hypothesis: <one sentence>
+Finished state: <acceptance criteria>
+Check commands: <tests, type checks, lint, build>
+Why it is not done yet: <one reason>
 
-## 方針
+## Approach
 
-<なぜこの設計か、を短く>
+<why this design, briefly>
 
-## 共通の決めごと
+## Shared conventions
 
-<作業単位をまたいで使うもの(型、インターフェース、関数のシグネチャ、命名など)をここで確定させる>
+<fix here what several units use: types, interfaces, function signatures, naming>
 
-## 作業単位
+## Work units
 
-| ID | やること | 変更するファイル | 完了の条件 | 担当 | 順番 |
+| ID | Task | Files to change | Done condition | Owner | Order |
 | --- | --- | --- | --- | --- | --- |
-| U1 | <動詞で始める> | <パス> | <見て分かる条件> | implementer | 最初 |
+| U1 | <start with a verb> | <paths> | <a condition that can be seen> | implementer | first |
 
-## やらないこと
+## Out of scope
 
-<今回の範囲外>
+<what is not done this time>
 ```
 
-計画ができたら、ユーザーに要点を3〜5行で見せる。ユーザーが先に進めてよいと言っていれば、確認を待たずに次へ進む。
+When the plan is ready, show the user the main points in three to five lines. If the user has already said to go ahead, move on without waiting for confirmation.
 
-## 9. implementer に渡す
+## 9. Hand off to implementer
 
-- 作業単位ごとに implementer を1つ呼ぶ。渡すのは「計画ファイルのパス」と「作業単位のID」だけにする。会話の内容やコードを貼り付けない。
-- ファイルが重ならない作業単位は並列に、依存がある単位は順番に呼ぶ。
-- implementer が「途中で停止」を返したら、計画ファイルを直してから同じ単位をもう一度渡す。自分で実装を引き取らない。
+- Call one implementer per work unit. Pass only the path of the plan file and the ID of the unit. Do not paste the conversation or code
+- Call units whose files do not overlap in parallel, and units that depend on each other in order
+- When implementer returns "途中で停止" (stopped partway), fix the plan file, then hand off the same unit again. Do not take over the implementation yourself
 
-## 10. レビューして報告する
+## 10. Review and report
 
-- `git diff` で、計画どおりか、担当外の変更がないかを確かめる。
-- 確認のコマンドを実行する。
-- 直すところがあれば、計画ファイルに修正点を追記し、implementer に修正を渡す。数行の明らかな修正だけは自分で直してよい。
-- 何ができたか、残っていること、ユーザーが判断すべきことを短く伝える。コミットやPRはユーザーが頼んだときだけ作る。
+- Use `git diff` to check that the change follows the plan and touches nothing outside the unit
+- Run the check commands
+- If something needs fixing, add it to the plan file and hand the fix to implementer. You may fix only an obvious problem of a few lines yourself
+- Report briefly what now works, what remains, and what the user has to decide. Make commits and PRs only when the user asks
 
-## 使用量を抑えるための決まり
+## Keeping usage down
 
-- implementer が読んだファイルを、レビューのために全部読み直さない。差分とテスト結果で判断する。
-- implementer の報告は短い形式のまま受け取り、コード全文を返させない。
-- 1つの作業が終わったら、次の別の作業の前に `/clear` を勧める。
+- Do not reread every file that implementer read just to review. Judge from the diff and the test results
+- Take the report of implementer in its short form, and do not have it return whole files of code
+- When one piece of work is finished, suggest `/clear` before the next, unrelated one
 
-## 精度を上げる
+## Getting more precise
 
-終わった計画の実績を、次の設計に使う。残す先は、計画ファイルの末尾かリポジトリのメモに従う。
+Use the results of finished plans in the next design. Keep them at the end of the plan file, or where the repository keeps its notes.
 
-- implementer が停止した単位は、計画のどこが足りなかったか、どの手順(4つのWhy、タテ・ヨコ・ナナメなど)で先に見つけられたかを一行で残す
-- レビューで後から足した作業は、どの問いで先に見つけられたかを残す
-- 削ったのに結局やった作業は、So What?の判断がどこで外れたかを残す
+- For a unit where implementer stopped, note in one line what the plan lacked and which step (the four Whys, the four directions, and so on) could have found it earlier
+- For work added after review, note which question could have found it earlier
+- For work that was cut but done in the end, note where the So What? judgment went wrong
