@@ -18,6 +18,7 @@ while [ $# -gt 0 ]; do
 done
 repo=${repo:-.}
 tpl="$(cd "$(dirname "$0")/../.." && pwd)/templates/setup/settings.json"
+skiplist="$(cd "$(dirname "$0")" && pwd)/skip.json"
 cd "$repo" >/dev/null 2>&1 || die "ディレクトリがない: $repo"
 [ -f AGENTS.md ] || die "AGENTS.md がない: $repo"
 
@@ -87,7 +88,7 @@ read_rows() {
 rows=$(read_rows) || die "AGENTS.md を読めない: $repo/AGENTS.md"
 [ -n "$rows" ] || die "AGENTS.md の Commands（コマンド）の節に表がない: $repo/AGENTS.md"
 
-settings=("$tpl")
+settings=("$tpl" "$skiplist")
 for f in .claude/settings.json .claude/settings.local.json "${HOME:-}/.claude/settings.json"; do
   [ -f "$f" ] && settings[${#settings[@]}]=$f
 done

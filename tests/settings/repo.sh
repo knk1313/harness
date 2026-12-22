@@ -59,8 +59,8 @@ it "sandboxed commands are not auto-allowed, so the permission rules keep decidi
 
 group "外の中身が入る入口"
 for cmd in "git fetch" "git pull"; do
-  it "$cmd asks, because it runs outside the sandbox and is the only way content from any remote, not just a reviewed one, enters the repository" \
-    'in_layer ask "Bash($cmd *)" && ! in_layer allow "Bash($cmd *)"'
+  it "$cmd is never allowed, because it runs outside the sandbox and brings in content from any remote, not just a reviewed one, so a human or the auto mode classifier has to see it" \
+    '! in_layer allow "Bash($cmd *)"'
 done
 
 group "やらないこと"

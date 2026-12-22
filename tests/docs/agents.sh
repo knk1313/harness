@@ -16,6 +16,12 @@ for layer in allow ask; do
     it "the Git section names git $sub, which settings.json puts in $layer" 'section "$template" Git | grep -q "\`$sub\`"'
   done
 done
+for sub in push fetch pull reset rebase merge clean submodule gh; do
+  it "the Git section names $sub among the commands the permission mode decides" 'section "$template" Git | grep "^- Left to the permission mode" | grep -q "\`$sub\`"'
+done
+it "the Git section keeps merging a PR behind a human" 'section "$template" Git | grep -q "Do not merge a PR unless"'
+it "the setup procedure explains what each permission mode does with a command no rule names, and that project settings cannot choose auto" \
+  'grep -q "Manual" "$root/commands/setup.md" && grep -q "claude --permission-mode auto" "$root/commands/setup.md" && grep -q "defaultMode" "$root/commands/setup.md"'
 it "the Git section says the settings win over the text" 'section "$template" Git | grep -q "settings win"'
 it "the Git section does not tell the AI to avoid git altogether" '! grep -q "Do not operate git" "$template"'
 it "the Git section keeps push and PR creation behind a human" 'section "$template" Git | grep -q "unless a human asks"'

@@ -118,7 +118,7 @@ group "権限で止まるコマンドを飛ばす"
 repo=$(newrepo '| Tests | `rm -f marker` |' '| Lint | `true && rm marker` |' '| Check | `true; bash -c true` |' '| Build | `true \|\| sudo true` |' '| Syntax | `true \| env` |' '| Type check | `true & rm marker` |')
 : > "$repo/marker"
 check "$repo"
-it "it skips a command when any part split by && || ; | or & matches a deny or ask rule of the template, and names the rule" \
+it "it skips a command when any part split by && || ; | or & matches a deny or ask rule of the template or of skip.json, and names the rule" \
   'has "$(line skip Tests "rm -f marker" "(needs approval: Bash(rm *))")" && has "$(line skip Lint "true && rm marker" "(needs approval: Bash(rm *))")" && has "$(line skip Check "true; bash -c true" "(needs approval: Bash(bash -c *))")" && has "0 passed, 0 failed, 6 skipped"'
 it "Bash(x *) also matches x alone" 'has "$(line skip Syntax "true | env" "(needs approval: Bash(env *))")"'
 it "a skipped command does not run at all" '[ -e "$repo/marker" ]'
@@ -166,6 +166,21 @@ echo '{"permissions":{"deny":["Bash(touch *)"]}}' > "$repo/.claude/settings.json
 check "$repo"
 it "limit: it splits without reading quotes, so a separator inside quotes can skip a harmless command" 'has "$(line skip Tests "true \"a;rm b\"" "(needs approval: Bash(rm *))")"'
 it "limit: a rule matches only the spelling it is written in, so a full path gets past it" '[ -e "$repo/marker" ]'
+
+skiplist="$root/scripts/check/skip.json"
+it "skip.json holds only ask rules, and none the template still has, so each rule lives in one place" \
+  'jq -e --slurpfile t "$root/templates/setup/settings.json" "(.permissions | keys) == [\"ask\"] and (.permissions.ask - (.permissions.ask - (\$t[0].permissions | [.[][]])) == [])" "$skiplist" >/dev/null'
+older='["kill *","killall *","pkill *","open *","curl *","wget *","export *","pnpm *","yarn *","bun test *--preload*"]'
+it "skip.json holds every ask rule the template retired, except the older ones that checks may run, so dropping an ask never lets the runner start that command unseen" \
+  'jq -e --argjson older "$older" --slurpfile r "$root/templates/setup/retired.json" "(.permissions.ask | sort) == (\$r[0].permissions.ask - (\$older | map(\"Bash(\" + . + \")\")) | sort)" "$skiplist" >/dev/null'
+for c in "rm x" "mv a b" "git push origin x" "git pull" "git reset --hard" "git clean -fd" "gh pr merge 1" "docker rm x" "npm install" "pip install x" "yarn" "brew install x"; do
+  repo=$(newrepo "| Tests | \`$c\` |")
+  fakebin="$work/skipbin"; mkdir -p "$fakebin"
+  for t in gh docker pip yarn brew npm; do printf '#!/bin/sh\nexit 0\n' > "$fakebin/$t"; chmod +x "$fakebin/$t"; done
+  oldpath=$PATH; PATH="$fakebin:$PATH"; check "$repo"; PATH=$oldpath
+  it "it skips $c although the template leaves it to the permission mode, because the runner starts it itself and neither a human nor the classifier would see it" \
+    'has "0 passed, 0 failed, 1 skipped" && echo "$out" | grep -q "needs approval"'
+done
 
 group "実行と出力"
 repo=$(newrepo '| Tests | `false` |' '| Lint | `[ -f AGENTS.md ]` |' '| Build | `exit 3` |' '| Check | `no-such-tool-xyz` |')
