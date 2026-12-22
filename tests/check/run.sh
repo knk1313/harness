@@ -3,6 +3,8 @@
 run="$root/scripts/check/run.sh"
 doc="$root/commands/check.md"
 work=$(tmpdir)
+export HOME="$work/home"
+mkdir -p "$HOME/.claude"
 
 newrepo() {
   rm -rf "$work/r"
@@ -144,9 +146,21 @@ repo=$(newrepo '| Tests | `echo $(touch a)` |' '| Lint | ``echo `touch b` `` |' 
 echo '{"permissions":{"deny":["Bash(touch *)"]}}' > "$repo/.claude/settings.json"
 echo 'touch c' > "$repo/t.sh"
 check "$repo"
-it "limit: it does not look inside \$(...), backticks, or the scripts a command runs; the sandbox of the caller is what confines those" \
-  '[ -e "$repo/a" ] && [ -e "$repo/b" ] && [ -e "$repo/c" ]'
+it "it looks inside \$(...) and backticks" '[ ! -e "$repo/a" ] && [ ! -e "$repo/b" ]'
+it "limit: it does not look inside the scripts a command runs; the sandbox of the caller is what confines those" '[ -e "$repo/c" ]'
 
+repo=$(newrepo '| Tests | `timeout 5 rm marker` |' '| Lint | `echo marker \| xargs rm` |' '| Check | `nohup rm marker` |' '| Build | `time -p rm marker` |' '| Syntax | `stdbuf -oL nice rm marker` |' '| Type check | `case a in a) rm marker;; esac` |')
+: > "$repo/marker"
+check "$repo"
+it "it looks past wrappers such as timeout, xargs, nohup, time, nice, and stdbuf, and into case branches" \
+  'has "0 passed, 0 failed, 6 skipped" && [ -e "$repo/marker" ]'
+repo=$(newrepo '| Tests | `touch local` |' '| Lint | `touch user` |' '| Check | `timeout 5 true` |')
+echo '{"permissions":{"deny":["Bash(touch local)"]}}' > "$repo/.claude/settings.local.json"
+echo '{"permissions":{"ask":["Bash(touch user)"]}}' > "$HOME/.claude/settings.json"
+check "$repo"
+it "it also applies the local settings of the repository and the settings of the user" \
+  'has "1 passed, 0 failed, 2 skipped" && [ ! -e "$repo/local" ] && [ ! -e "$repo/user" ]'
+rm "$HOME/.claude/settings.json"
 repo=$(newrepo '| Tests | `true "a;rm b"` |' '| Lint | `/usr/bin/touch marker` |')
 echo '{"permissions":{"deny":["Bash(touch *)"]}}' > "$repo/.claude/settings.json"
 check "$repo"
@@ -159,6 +173,13 @@ check "$repo"
 it "it runs at the repository root in table order, keeps going after a failure, and prints one line per check with the exit code of a failed one" \
   '[ "$out" = "$(line FAIL Tests false "(exit 1)"; echo; line ok Lint "[ -f AGENTS.md ]"; echo; line FAIL Build "exit 3" "(exit 3)"; echo; line skip Check no-such-tool-xyz "(not found: no-such-tool-xyz)"; echo; echo "1 passed, 2 failed, 1 skipped")" ]'
 it "it exits 1 when any check fails" '[ "$code" = 1 ]'
+repo=$(newrepo '| Tests | `false \| cat` |')
+check "$repo"
+it "it fails a pipeline whose first command fails" '[ "$code" = 1 ] && has "0 passed, 1 failed, 0 skipped"'
+repo=$(newrepo '| Deploy to test | `touch a` |' '| テスト環境へのデプロイ | `touch b` |' '| 雛型の生成 | `touch c` |' '| 型検査 | `true` |')
+check "$repo"
+it "it leaves out rows that deploy, publish, release, or install, and 雛型, even when their purpose also names a check" \
+  'has "1 passed, 0 failed, 0 skipped" && [ ! -e "$repo/a" ] && [ ! -e "$repo/b" ] && [ ! -e "$repo/c" ]'
 repo=$(newrepo '| Tests | `for c in true false true; do "$c"; done` |')
 check "$repo"
 it "it fails a loop in which one item fails, even when the last item succeeds" '[ "$code" = 1 ] && has "0 passed, 1 failed, 0 skipped"'

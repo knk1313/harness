@@ -26,9 +26,11 @@ read_rows() {
   function trim(s) { sub(/^ +/, "", s); sub(/ +$/, "", s); return s }
   function emit(p, kind, c) { printf "%s\037%s\037%s\n", p, kind, c }
   function is_check(p,    w, a, i, n) {
-    if (index(p, "テスト") || index(p, "型") || index(p, "構文") || index(p, "検査") || index(p, "ビルド")) return 1
     w = tolower(p)
     gsub(/[^a-z0-9]+/, " ", w)
+    if ((" " w " ") ~ / (deploy|deploys|deployment|publish|release|install) / || index(p, "デプロイ") || index(p, "公開") || index(p, "リリース")) return 0
+    gsub(/雛型|ひな型/, "", p)
+    if (index(p, "テスト") || index(p, "型") || index(p, "構文") || index(p, "検査") || index(p, "ビルド")) return 1
     n = split(w, a, " ")
     for (i = 1; i <= n; i++)
       if (a[i] ~ /^(test|tests|testing|unittest|unittests|lint|lints|linting|linter|type|types|typecheck|typechecks|typechecking|syntax|valid|validate|validates|validation|validity|check|checks|checking|build|builds|building)$/) return 1
@@ -86,7 +88,9 @@ rows=$(read_rows) || die "AGENTS.md を読めない: $repo/AGENTS.md"
 [ -n "$rows" ] || die "AGENTS.md の Commands（コマンド）の節に表がない: $repo/AGENTS.md"
 
 settings=("$tpl")
-[ -f .claude/settings.json ] && settings=("$tpl" .claude/settings.json)
+for f in .claude/settings.json .claude/settings.local.json "${HOME:-}/.claude/settings.json"; do
+  [ -f "$f" ] && settings[${#settings[@]}]=$f
+done
 rules='[]'
 for f in "${settings[@]}"; do
   rules=$(jq -ce --argjson acc "$rules" '
@@ -103,8 +107,11 @@ blocking_rule() {
     def regex:
       sub(":\\*$"; " *")
       | if endswith(" *") then "^" + (.[:-2] | literal) + "( .*)?$" else "^" + literal + "$" end;
-    def bare: sub("^(\\(|\\{| |! |(do|then|else|elif|if|while|until|time) |[A-Za-z_][A-Za-z0-9_]*=(\"[^\"]*\"|\u0027[^\u0027]*\u0027|[^ \"\u0027]*) )+"; "") | sub("[ )}]+$"; "");
-    [$c | gsub("[0-9]*>&[0-9-]+"; "") | gsub("&&|\\|\\||[;|&\n]"; "\n") | split("\n")[] | squash | select(. != "") | ., bare] as $parts
+    def bare: sub("^(\\(|\\{| |! |(do|then|else|elif|if|while|until) |[A-Za-z_][A-Za-z0-9_]*=(\"[^\"]*\"|\u0027[^\u0027]*\u0027|[^ \"\u0027]*) )+"; "") | sub("[ )}]+$"; "");
+    def wrapped:
+      if test("^(timeout|gtimeout|nohup|nice|ionice|stdbuf|time|command|exec|builtin|caffeinate|xargs|parallel)( |$)")
+      then split(" ") as $w | range(1; $w | length) | $w[.:] | join(" ") else empty end;
+    [$c | gsub("[0-9]*>&[0-9-]+"; "") | gsub("&&|\\|\\||[;|&()`\n]"; "\n") | split("\n")[] | squash | select(. != "") | ., (bare | ., wrapped)] as $parts
     | first($rules[]
         | . as $rule
         | select($rule == "Bash" or (($rule | startswith("Bash(") and endswith(")"))
@@ -138,7 +145,8 @@ missing() {
       name=${w[i]:-}
       name=${name%%$ops}
       ;;
-    test | t) [ "$pm" = npm ] && name=test ;;
+    test) ;;
+    t) [ "$pm" = yarn ] || name=test ;;
     add | audit | bin | cache | config | constraints | create | dedupe | deploy | dlx | doctor | env | exec | explain | fetch | global | help | i | import | info | init | install | licenses | link | list | ls | m | multi | node | npm | outdated | pack | patch | plugin | prune | publish | rebuild | recursive | remove | root | search | server | set | setup | stage | store | unlink | up | update | upgrade | version | versions | why | workspace | workspaces) return 0 ;;
     *) [ "$pm" = npm ] && return 0 ;;
   esac
@@ -179,7 +187,7 @@ while IFS=$'\037' read -r purpose kind cmd; do
     printf 'run\t%s\t%s\n' "$purpose" "$cmd"
     continue
   fi
-  bash -e -c "$cmd" >"$log" 2>&1 </dev/null
+  bash -e -o pipefail -c "$cmd" >"$log" 2>&1 </dev/null
   code=$?
   if [ "$code" = 0 ]; then
     passed=$((passed + 1))
