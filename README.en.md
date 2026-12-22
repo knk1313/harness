@@ -46,6 +46,16 @@ Claude reads these on its own when a request matches.
 | [design-handoff](skills/design-handoff/SKILL.md) | Designs with a higher-tier model, writes a plan file, and hands the implementation to [implementer](agents/implementer.md) |
 | [create-pr](skills/create-pr/SKILL.md) | Creates or updates a PR following the repository procedures and PR template |
 
+## Checks after an edit
+
+Without any command, a hook runs after `Write` and `Edit` and checks only the changed file. A failure goes back to the model.
+
+- `.sh`: `bash -n` (skipped when the shebang is not bash or sh)
+- `.json`: `jq empty` (skipped for files that customarily hold comments, such as tsconfig)
+- `.md`: reports a file over 10,000 characters when the repository's AGENTS.md sets that limit
+
+Files rewritten by the shell are not checked. To stop the hook, disable harness in `/plugin`, or set `disableAllHooks` (which stops every hook).
+
 ## Layout
 
 | Path | Contents |
@@ -53,7 +63,8 @@ Claude reads these on its own when a request matches.
 | `commands/` | Command procedures |
 | `skills/` | The skills themselves |
 | `agents/` | Subagents the skills call. `implementer` implements one work unit of a plan on Sonnet |
-| `scripts/` | Scripts the commands call |
+| `hooks/` | Settings for the hooks that run automatically |
+| `scripts/` | Scripts the commands and hooks call |
 | `templates/` | Files the commands fill in and place |
 | `tests/` | Contract tests for the scripts and templates |
 | `references/` | Material the commands read only when needed |
