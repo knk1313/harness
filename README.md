@@ -36,12 +36,23 @@ Claude Codeで開発するための、コマンドの集まりです。
 | `/harness:publish` | 公開前の点検、秘密情報の検査、ファイルの整備、READMEの校正、GitHubの設定を進める |
 | `/harness:review` | 差分を決まった観点でレビューして、セッションに返す（読み取りだけ） |
 
+## スキル
+
+依頼の内容に合うと、Claudeが自動で読みます。
+
+| スキル | 内容 |
+| --- | --- |
+| [diff-review](skills/diff-review/SKILL.md) | 差分を決まった観点でレビューする。`/harness:review` もこれを読む |
+| [design-handoff](skills/design-handoff/SKILL.md) | 上位モデルで設計して計画ファイルに書き、実装を [implementer](agents/implementer.md) に渡す |
+| [create-pr](skills/create-pr/SKILL.md) | リポジトリの手順とPRのテンプレートに沿って、PRを作る・更新する |
+
 ## 構成
 
 | 場所 | 中身 |
 | --- | --- |
 | `commands/` | コマンドの手順 |
-| `skills/` | コマンドが読むレビューの観点と手順 |
+| `skills/` | スキルの本体 |
+| `agents/` | スキルが呼ぶサブエージェント。`implementer` は、計画の作業単位1つをSonnetで実装する |
 | `scripts/` | コマンドが呼ぶスクリプト |
 | `templates/` | コマンドが埋めて置くファイル |
 | `tests/` | スクリプトとひな型の契約のテスト |
