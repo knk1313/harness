@@ -31,6 +31,7 @@ Call a command with the `/harness:` prefix.
 
 | Command | What it does |
 | --- | --- |
+| `/harness:check` | Runs the checks in the Commands table of AGENTS.md and reports them in a fixed format. Skips commands that the permission settings would ask about or deny |
 | `/harness:setup` | Adds the missing base files (AGENTS.md, CLAUDE.md, .gitignore, Issue and PR templates), the permission rules, and the sandbox settings |
 | `/harness:publish` | Runs the pre-release audit, the secret scan, file setup, README proofreading, and the GitHub settings |
 
