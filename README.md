@@ -33,12 +33,14 @@ Claude Codeで開発するための、コマンドの集まりです。
 | --- | --- |
 | `/harness:setup` | 足りない土台のファイル（AGENTS.md、CLAUDE.md、.gitignore、Issue・PRのテンプレート）と、権限のルールと sandbox の設定を足す |
 | `/harness:publish` | 公開前の点検、秘密情報の検査、ファイルの整備、READMEの校正、GitHubの設定を進める |
+| `/harness:review` | 差分を決まった観点でレビューして、セッションに返す（読み取りだけ） |
 
 ## 構成
 
 | 場所 | 中身 |
 | --- | --- |
 | `commands/` | コマンドの手順 |
+| `skills/` | コマンドが読むレビューの観点と手順 |
 | `scripts/` | コマンドが呼ぶスクリプト |
 | `templates/` | コマンドが埋めて置くファイル |
 | `tests/` | スクリプトとひな型の契約のテスト |
