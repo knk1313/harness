@@ -48,10 +48,10 @@ Run the stages in order. Start each one as a new subagent with a fresh context, 
 | Stage | Model | Reads | Writes |
 | --- | --- | --- | --- |
 | Find | sonnet | `diff.patch`, `files.txt`, `meta.txt`, `omitted.txt` | `findings.json` |
-| Verify | sonnet | `findings.json` | `verified.json` |
+| Verify | sonnet | `findings.json`, `diff.patch`, `meta.txt` | `verified.json` |
 | Rank | opus | `verified.json` | `ranked.json` |
 
-Then write the output from `ranked.json`, `verified.json`, and `meta.txt`.
+Then write the output from `ranked.json`, `verified.json`, `meta.txt`, `files.txt`, and `omitted.txt`.
 
 Without subagents, do the stages yourself in the same order, still writing each file, and say in the output that no fresh context was used.
 

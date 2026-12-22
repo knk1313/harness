@@ -9,7 +9,7 @@ opts=(--no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ --u
 secret() {
   case "${1##*/}" in
     .env.example) return 1 ;;
-    .env|.env.*|.netrc|*.pem|secrets.json) return 0 ;;
+    .env|.env.*|*.env|env.bak|.envrc|.netrc|.npmrc|.pypirc|*.pem|*.key|*.p12|*.pfx|id_rsa|id_dsa|id_ecdsa|id_ed25519|secrets.json|credentials.json) return 0 ;;
   esac
   return 1
 }

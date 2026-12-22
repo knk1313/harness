@@ -90,21 +90,25 @@ commit "$r" old.pem "$(printf 'SECRET_renamed\nl2\nl3\nl4\nl5')"
 (cd "$r" && git switch -qc work && git mv old.pem moved.txt)
 echo SECRET_tracked > "$r/.env"
 mkdir -p "$r/sub dir"
-for f in .env.local "sub dir/.env.production" .netrc key.pem secrets.json "sub dir/.ENV.test" "鍵 1.pem"; do
+for f in .env.local "sub dir/.env.production" .netrc key.pem secrets.json "sub dir/.ENV.test" "鍵 1.pem" .envrc .npmrc id_rsa server.key prod.env env.bak credentials.json; do
   echo "SECRET_new" > "$r/$f"
 done
 echo visible-example > "$r/.env.example"
 echo visible-similar > "$r/env.txt"
 run "$r"
-it "puts no content of .env, .env.*, .netrc, *.pem, or secrets.json into any output file, tracked or untracked, whatever the letter case" \
+it "puts no content of files with names that usually hold secrets (.env*, keys, credentials) into any output file, tracked or untracked, whatever the letter case" \
   '! grep -rq SECRET_ "$dir"'
 it "names each of them in omitted.txt" \
-  'for f in .env .env.local "sub dir/.env.production" .netrc key.pem secrets.json "sub dir/.ENV.test" "鍵 1.pem"; do listed "$f" omitted.txt || exit 1; done'
+  'for f in .env .env.local "sub dir/.env.production" .netrc key.pem secrets.json "sub dir/.ENV.test" "鍵 1.pem" .envrc .npmrc id_rsa server.key prod.env env.bak credentials.json; do listed "$f" omitted.txt || exit 1; done'
 it "still counts them as changed files" 'listed .env files.txt && listed key.pem files.txt'
 it "a file renamed from a secret name is omitted too, under both names" \
   'listed old.pem omitted.txt && listed moved.txt omitted.txt'
 it ".env.example is included like any other file" 'patch_has "+visible-example" && ! listed .env.example omitted.txt'
 it "a file that only resembles a secret name is included" 'patch_has "+visible-similar"'
+r=$(new_repo)
+echo LIMIT_value > "$r/memo.txt"
+run "$r"
+it "limit: it goes by the name only, so a secret under an ordinary name is in the diff" 'patch_has "+LIMIT_value"'
 
 r=$(new_repo)
 echo hidden > "$r/unreadable"; chmod 000 "$r/unreadable"
