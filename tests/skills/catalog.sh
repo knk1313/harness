@@ -8,7 +8,7 @@ for dir in "$root"/skills/*/; do
   name=$(basename "$dir")
   skill="$dir/SKILL.md"
   it "$name has a SKILL.md whose name matches its folder" 'front "$skill" | grep -qE "^name: \"?$name\"?$"'
-  it "$name has a description, so Claude can tell when to use it" 'front "$skill" | grep -qE "^description: .+"'
+  it "$name is described in Japanese, so it reacts to requests typed in Japanese" 'front "$skill" | grep "^description: " | LC_ALL=C grep -q "[^ -~]"'
   for readme in README.md README.en.md; do
     it "$readme links to $name" 'grep -qF "](skills/$name/SKILL.md)" "$root/$readme"'
   done
@@ -32,7 +32,7 @@ done
 
 group "create-pr"
 it "create-pr is described as only for an explicit request to create or update a PR" \
-  'front "$pr" | grep "^description: " | grep -q "only when the user explicitly asks"'
+  'front "$pr" | grep "^description: " | grep -q "はっきり頼まれたときだけ使う"'
 it "create-pr does not take being loaded as permission to commit, push, or open a PR" \
   'section "$pr" "Git-operation exception" | grep -q "being loaded is not a request" && ! grep -q "Invoking this skill is the user" "$pr"'
 it "create-pr changes nothing when only the PR text is wanted" \

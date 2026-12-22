@@ -1,6 +1,6 @@
 ---
 name: "design-handoff"
-description: "Claude Codeで、上位モデル(Opus/Fable)で設計して計画ファイルに書き、実装はSonnet固定のimplementerサブエージェントに渡すときに使う。中〜大きめの実装の依頼で使う。"
+description: "Claude Codeで、上位モデル(Opus/Fable)で設計して計画ファイルに書き、実装はSonnet固定のimplementerサブエージェントに渡すときに使う。中〜大きめの実装の依頼で使う。「設計してから実装して」「設計はOpus、実装はSonnetで」「計画を立てて実装を任せて」と言われたときにも使う。数十行ほどの小さな直しには使わない。"
 ---
 
 # Design, then hand off the implementation
@@ -8,6 +8,8 @@ description: "Claude Codeで、上位モデル(Opus/Fable)で設計して計画�
 Use the higher-tier model (Opus or Fable) only for design and review, and leave the implementation to the `implementer` subagent, which runs on `model: sonnet`. The aim is to cut usage without losing quality.
 
 To break the design down, apply the ideas of the task-breakdown skill to an implementation request: a goal hypothesis, deciding the finished state first, the four Whys, working backward, looking up, down, sideways, and diagonally, and So What?. `implementer` makes no design decisions, so the precision of the breakdown becomes the quality of the implementation.
+
+Reply in the user's language.
 
 Prerequisite: `~/.claude/agents/implementer.md` (an agent definition with `model: sonnet`) exists. If it is missing, say so before starting the work.
 

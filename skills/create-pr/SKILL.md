@@ -1,11 +1,13 @@
 ---
 name: "create-pr"
-description: "Prepare and create or update a GitHub pull request for the current repository change. Use only when the user explicitly asks to open, draft, or refresh a PR, not when they only want the PR text, a commit, or a review. Follows repository Git procedures and uses its PR template, or a short default form when there is none."
+description: "今のリポジトリの変更を、GitHubのPRとして作る・更新するときに使う。「PR出して」「PR作って」「ドラフトでPR立てて」「PRの説明を更新して」のように、PRの作成か更新をはっきり頼まれたときだけ使う。PRの文面だけがほしいとき、コミットだけのとき、差分のレビュー（diff-review）には使わない。リポジトリのGitの手順とPRのテンプレートに従い、テンプレートがなければ短い既定の形で書く。"
 ---
 
 # Create a GitHub pull request
 
 Create or update a PR for the user's requested change. Keep the PR limited to that change, use the repository's installed PR template as the source of truth when it has one, and verify the resulting PR.
+
+Reply in the user's language.
 
 For work with several stages, track progress with the task list (TaskCreate / TaskUpdate): inspect → validate → commit and push → create or update PR → verify.
 
