@@ -33,7 +33,7 @@ it "it keeps existing rules" 'jq -e ".permissions.allow|index(\"Bash(make *)\")"
 it "it keeps settings outside the three layers" '[ "$(jq -c "[.model,.env.A,.permissions.defaultMode]" "$s")" = "[\"opus\",\"1\",\"acceptEdits\"]" ]'
 it "it does not duplicate a rule that already exists" '[ "$(jq "[.permissions.deny[]|select(.==\"Bash(sudo *)\")]|length" "$s")" = 1 ]'
 it "it puts existing rules before added ones" '[ "$(jq -r ".permissions.deny[0]" "$s")" = "Bash(sudo *)" ]'
-it "it adds the template rules" 'jq -e ".permissions.ask|index(\"Bash(rm *)\")" "$s" >/dev/null'
+it "it adds the template rules" 'jq -e ".permissions.ask|index(\"Bash(ssh *)\")" "$s" >/dev/null'
 
 group "既存の sandbox を残す"
 repo=$(newrepo)
@@ -57,7 +57,7 @@ it "the retired list is valid JSON with only permission layers" \
   '[ "$(jq -c "[keys[]], [.permissions|keys[]|select(IN(\"allow\",\"ask\",\"deny\")|not)]" "$retired" | tr -d "\n")" = "[\"permissions\"][]" ]'
 it "no retired rule is still in the template layer it was retired from, so merging never removes what it adds" \
   '[ "$(jq -n --slurpfile r "$retired" --slurpfile t "$tpl" "[\$r[0].permissions | to_entries[] | .key as \$k | .value[] | select(. as \$x | \$t[0].permissions[\$k] | index([\$x]))] | length")" = 0 ]'
-for entry in "ask Bash(pnpm *)" "ask Bash(yarn *)" "ask Bash(curl *)" "ask Bash(kill *)" "ask Bash(export *)" "allow Bash(git pull *)" "allow Bash(git fetch *)" \
+for entry in "ask Bash(rm *)" "ask Bash(git push *)" "ask Bash(gh *)" "ask Bash(npm install *)" "ask Bash(pnpm *)" "ask Bash(yarn *)" "ask Bash(curl *)" "ask Bash(kill *)" "ask Bash(export *)" "allow Bash(git pull *)" "allow Bash(git fetch *)" \
   "ask Bash(bun test *--preload*)" "deny Bash(*/python3 -c *)" "deny Bash(bash -lc *)" "deny Bash(cat *.env.local)" "deny Bash(osascript *)" "deny Bash(git diff --no-index*)" "deny Bash(git push * :*)"; do
   it "the retired list holds $entry, which an older template added" \
     'jq -e --arg l "${entry%% *}" --arg r "${entry#* }" ".permissions[\$l] | index([\$r]) != null" "$retired" >/dev/null'
@@ -74,6 +74,12 @@ it "with --write, it removes retired rules from their layer, so pnpm test is no 
 it "it keeps the user's own rules" 'jq -e ".permissions.ask | index(\"Bash(custom *)\")" "$s" >/dev/null'
 it "it removes a retired rule only from the layer it was retired from" 'jq -e ".permissions.allow | index(\"Bash(pnpm *)\")" "$s" >/dev/null'
 it "after --write, the list of changes is empty" '[ -z "$(bash "$merge" "$repo")" ]'
+
+repo=$(newrepo)
+jq --slurpfile r "$retired" '.permissions |= with_entries(.value += ($r[0].permissions[.key] // []))' "$tpl" > "$repo/.claude/settings.json"
+bash "$merge" "$repo" --write >/dev/null 2>&1
+it "a repository that still holds every retired rule ends with exactly the rules of the current one, so running setup again is enough to loosen it" \
+  '[ "$(jq -Sc ".permissions | map_values(sort)" "$repo/.claude/settings.json")" = "$(jq -Sc ".permissions | map_values(sort)" "$tpl")" ]'
 
 group "外すルールを利用者が選んで残す"
 repo=$(newrepo)
