@@ -46,6 +46,16 @@ Claude Codeで開発するための、コマンドの集まりです。
 | [design-handoff](skills/design-handoff/SKILL.md) | 上位モデルで設計して計画ファイルに書き、実装を [implementer](agents/implementer.md) に渡す |
 | [create-pr](skills/create-pr/SKILL.md) | リポジトリの手順とPRのテンプレートに沿って、PRを作る・更新する |
 
+## 編集後の検査
+
+コマンドを呼ばなくても、`Write` と `Edit` のあとに hook が自動で動き、変更したファイルだけを検査します。失敗はモデルに返ります。
+
+- `.sh`：`bash -n`（shebang が bash と sh 以外なら飛ばす）
+- `.json`：`jq empty`（tsconfig など、コメントを書く慣習のファイルは飛ばす）
+- `.md`：リポジトリの AGENTS.md に1万字の上限があれば、超過を知らせる
+
+シェルで書き換えたファイルは対象外です。止めるには、`/plugin` で harness を無効にするか、設定の `disableAllHooks` を使います（すべての hook が止まります）。
+
 ## 使用量の内訳
 
 手元の会話の記録から、何がトークンを使ったかを出します（読み取りだけ）。コマンドではないので、このリポジトリを取得した場所で動かします。
@@ -67,7 +77,8 @@ bash scripts/usage/report.sh [--days N] [記録のディレクトリ]
 | `commands/` | コマンドの手順 |
 | `skills/` | スキルの本体 |
 | `agents/` | スキルが呼ぶサブエージェント。`implementer` は、計画の作業単位1つをSonnetで実装する |
-| `scripts/` | コマンドが呼ぶスクリプトと、手で動かす集計 |
+| `hooks/` | 自動で動く hook の設定 |
+| `scripts/` | コマンドと hook が呼ぶスクリプトと、手で動かす集計 |
 | `templates/` | コマンドが埋めて置くファイル |
 | `tests/` | スクリプトとひな型の契約のテスト |
 | `references/` | コマンドが必要なときだけ読む資料 |
