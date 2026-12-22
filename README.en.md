@@ -56,6 +56,20 @@ Without any command, a hook runs after `Write` and `Edit` and checks only the ch
 
 Files rewritten by the shell are not checked. To stop the hook, disable harness in `/plugin`, or set `disableAllHooks` (which stops every hook).
 
+## Usage breakdown
+
+Shows what used your tokens, from the session records on your machine (read-only). It is not a command, so run it from a clone of this repository.
+
+```text
+bash scripts/usage/report.sh [--days N] [record directory]
+```
+
+- Defaults to the last 7 days and `~/.claude/projects`. Needs bash and jq
+- Shows tokens by model, project, and day, calls by tool, files read again and again, and context added by hooks and the like, split into the main session (main) and subagents (sub). The output is in Japanese
+- `edits` is the number of editing tool calls (Edit, Write, and so on) that model made
+- It prints no message text or commands. It does print file and directory paths, so check them before sharing
+- The record format is not officially guaranteed, so a Claude Code update can leave numbers out
+
 ## Layout
 
 | Path | Contents |
@@ -64,7 +78,7 @@ Files rewritten by the shell are not checked. To stop the hook, disable harness 
 | `skills/` | The skills themselves |
 | `agents/` | Subagents the skills call. `implementer` implements one work unit of a plan on Sonnet |
 | `hooks/` | Settings for the hooks that run automatically |
-| `scripts/` | Scripts the commands and hooks call |
+| `scripts/` | Scripts the commands and hooks call, and the usage report you run by hand |
 | `templates/` | Files the commands fill in and place |
 | `tests/` | Contract tests for the scripts and templates |
 | `references/` | Material the commands read only when needed |
