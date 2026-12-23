@@ -144,6 +144,8 @@ it "reads at most twenty sessions and says how many it left out" 'has "古い 2 
 cd "$root"
 
 group "macOS で動く書き方"
+it "runs awk in the C locale, because the awk of macOS takes two different Japanese words for the same one in other locales" \
+  '[ "$(grep -c "awk \"\$report\"" "$script")" = 1 ] && grep -q "LC_ALL=C awk \"\$report\"" "$script"'
 it "uses no GNU-only option or bash 4 syntax" \
   '! grep -qE "date +-d|stat +-c|-printf|readlink +-f|declare +-A|mapfile|readarray|\\$\{[A-Za-z_]+(,,|\^\^)|gensub|asorti" "$script"'
 
