@@ -39,7 +39,7 @@ def program:
   sub("^\\s+"; "")
   | until(test("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*\\s|cd\\s+[^&;|\n]*(&&|;|\n))") | not;
       sub("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*|cd\\s+[^&;|\n]*(&&|;|\n))\\s*"; ""))
-  | [splits("\\s+")] as $w
+  | [.[0:400] | splits("\\s+")] as $w
   | ($w[0] | sub("^.*/"; "")) as $p
   | if ($w[0] | test("^[A-Za-z0-9_./-]{1,200}$") | not) or ($p | test("^[A-Za-z0-9_.-]{1,40}$") | not) then "(不明)"
     elif ($p | IN("git", "gh", "npm", "pnpm", "yarn", "bun", "cargo", "go", "docker", "uv"))
