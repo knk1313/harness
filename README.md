@@ -43,6 +43,7 @@ Claude Codeで開発するための、コマンドの集まりです。
 | スキル | 内容 |
 | --- | --- |
 | [diff-review](skills/diff-review/SKILL.md) | 差分を決まった観点でレビューする。`/harness:review` もこれを読む |
+| [prototype](skills/prototype/SKILL.md) | 1つの疑問に答えるための、捨てる試作を作る。見た目、操作感、ロジック、技術の実現性、構成の5種類で、作り方と確かめ方を変える |
 | [design-handoff](skills/design-handoff/SKILL.md) | 上位モデルで設計して計画ファイルに書き、実装を [implementer](agents/implementer.md) に渡す |
 | [create-pr](skills/create-pr/SKILL.md) | リポジトリの手順とPRのテンプレートに沿って、PRを作る・更新する |
 

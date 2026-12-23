@@ -43,6 +43,7 @@ Claude reads these on its own when a request matches.
 | Skill | What it does |
 | --- | --- |
 | [diff-review](skills/diff-review/SKILL.md) | Reviews a diff with fixed lenses. `/harness:review` reads it too |
+| [prototype](skills/prototype/SKILL.md) | Builds a throwaway prototype that answers one question. How it is built and judged depends on the kind: look, feel, logic, feasibility, or architecture |
 | [design-handoff](skills/design-handoff/SKILL.md) | Designs with a higher-tier model, writes a plan file, and hands the implementation to [implementer](agents/implementer.md) |
 | [create-pr](skills/create-pr/SKILL.md) | Creates or updates a PR following the repository procedures and PR template |
 
