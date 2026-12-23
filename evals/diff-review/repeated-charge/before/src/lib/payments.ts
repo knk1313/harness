@@ -18,6 +18,11 @@ export async function charge(customer: string, amount: number, options: ChargeOp
 }
 
 export async function fetchRate(currency: string): Promise<number> {
-  const response = await fetch(`https://payments.example.com/rates/${currency}`);
+  const response = await fetch(`https://payments.example.com/rates/${currency}`, {
+    signal: AbortSignal.timeout(3000),
+  }).catch((error) => {
+    throw error.name === "TimeoutError" ? new TimeoutError() : error;
+  });
+  if (!response.ok) throw new Error(`rate failed: ${response.status}`);
   return ((await response.json()) as { rate: number }).rate;
 }

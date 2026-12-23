@@ -77,7 +77,7 @@ bash scripts/usage/report.sh [--days N] [record directory]
 
 Compares `diff-review` with a plain "review this" on the same diffs. `evals/diff-review/` holds diffs with a planted bug and diffs with nothing to fix. Run it after changing the skill or the model to check by numbers that it still finds what it did.
 
-The current cases are small, and a review without the skill finds nearly all of them too. To see a difference, add what a real review missed as a case (`before/` for the old files, `after/` for the new ones, `expect.json` for the place).
+The current cases are small, and a review without the skill finds nearly all of them too. To see a difference, add what a real review missed as a case (`before/` for the old files, `after/` for the new ones, `expect.json` for the place, and `also` when the bug can be fixed in another place too).
 
 ```text
 bash scripts/evals/review.sh run [--runs N] [--model name] [--case name] <result directory>
