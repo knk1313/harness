@@ -47,6 +47,7 @@ Claude reads these on its own when a request matches.
 | [prototype](skills/prototype/SKILL.md) | Builds a throwaway prototype that answers one question. How it is built and judged depends on the kind: look, feel, logic, feasibility, or architecture |
 | [design-handoff](skills/design-handoff/SKILL.md) | Designs with a higher-tier model, writes a plan file, and hands the implementation to [implementer](agents/implementer.md) |
 | [create-pr](skills/create-pr/SKILL.md) | Creates or updates a PR following the repository procedures and PR template |
+| [session-retro](skills/session-retro/SKILL.md) | Reads the record of finished work and proposes fixes to the environment where it got stuck. Applies only the ones you pick |
 
 ## Checks after an edit
 
@@ -80,7 +81,7 @@ bash scripts/usage/report.sh [--days N] [record directory]
 | `skills/` | The skills themselves |
 | `agents/` | Subagents the skills call. `implementer` implements one work unit of a plan on Sonnet |
 | `hooks/` | Settings for the hooks that run automatically |
-| `scripts/` | Scripts the commands and hooks call, and the usage report you run by hand |
+| `scripts/` | Scripts the commands, skills, and hooks call, and the usage report you run by hand |
 | `templates/` | Files the commands fill in and place |
 | `tests/` | Contract tests for the scripts and templates |
 | `references/` | Material the commands read only when needed |
