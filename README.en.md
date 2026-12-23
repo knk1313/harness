@@ -81,7 +81,7 @@ bash scripts/evals/review.sh run [--runs N] [--model name] [--case name] <result
 ```
 
 - It calls `claude -p` cases × 2 × N times, so it uses your quota. `--budget` caps the cost of one call (2 dollars by default)
-- Running it again with the same result directory runs only what is missing
+- Running it again with the same result directory runs only what is missing or failed. Use another directory after changing the model, the skill, or the cases
 - Only findings marked as must-fix count. A matching place counts as found; the explanation itself is not judged
 
 ## Layout
