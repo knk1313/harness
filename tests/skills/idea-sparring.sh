@@ -15,8 +15,12 @@ it "looks up facts itself and asks the user only for decisions" 'section "Look b
 it "shows its own reading before the first question" 'section "Show your reading first" | grep -q "guess that the user can correct"'
 it "asks at most three questions per round, each with a recommended answer" \
   'section "Spar in short rounds" | grep -q "one to three questions per round" && section "Spar in short rounds" | grep -q "Attach your recommended answer"'
-it "does not suggest the answer to why the user wants it, because a suggested reason is easily accepted" \
-  'section "Spar in short rounds" | grep -q "openly, without suggesting an answer"'
+it "does not suggest the answer to why the user wants it, not in the question and not in the opening guess" \
+  'section "Spar in short rounds" | grep -q "without a recommended answer is why they want it" && ! section "Show your reading first" | grep -qi "want it"'
+it "gives the verdict first when the user asks what it thinks" 'section "Show your reading first" | grep -q "put your verdict.*before all of this"'
+it "steps aside when the user says to skip this and build" 'body | grep -q "says to skip this and build"'
+it "waits for the user to choose a shape before writing the note" 'section "Offer different shapes" | grep -q "wait for the user to choose"'
+it "says when each conclusion applies" 'section "Write the concept note" | grep -q "\"make it\" when.*\"try it small\" when.*\"use what exists\" when.*\"not now\" when"'
 it "asks for evidence of demand only when the idea is for customers or a business" \
   'section "Spar in short rounds" | grep -q "For customers or a business: press for evidence" && section "Spar in short rounds" | grep -q "For learning or fun: do not demand a market"'
 it "lets the user end the questions at any time" 'section "Spar in short rounds" | grep -q "tired of questions"'

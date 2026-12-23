@@ -9,11 +9,11 @@ Turn a vague wish into a decision: make it, try it small, use something that exi
 
 Reply in the user's language.
 
-**Do not build, list tasks, or write implementation steps until the user accepts the note.** The one exception is a throwaway trial the user agreed to (step 4).
+**Do not build, list tasks, or write implementation steps until the user accepts the note.** Two exceptions: a throwaway trial the user agreed to (step 4), and a user who says to skip this and build. In the second case, state your assumptions in a line or two and leave this skill.
 
 ## 1. Look before asking
 
-Read what is already there: the conversation, the repository and files the user pointed to, their related work. Search for existing products or earlier attempts when that could change the decision.
+Read what is already there: the conversation, the repository and files the user pointed to, their related work. Search briefly for existing products or earlier attempts, a few searches at most. Give the link for what you found, and say what you could not confirm.
 
 Facts are yours to find; decisions are the user's to make. Never ask for something you could look up.
 
@@ -22,15 +22,17 @@ Facts are yours to find; decisions are the user's to make. Never ask for somethi
 Open with a short guess that the user can correct:
 
 - What should become possible, and for whom
-- The moment that made them want it
 - What they do today instead
+- What you found in step 1 that bears on it
 - What you are least sure of
 
-People correct a wrong guess faster than they write an answer from nothing. Label guesses as guesses.
+Label guesses as guesses. When the user asked what you think of the idea, put your verdict and its main reason before all of this. Put the first round of questions (step 3) in the same message.
 
 ## 3. Spar in short rounds
 
-Ask one to three questions per round, only ones that can be answered now. A question that depends on another answer waits for the next round. Attach your recommended answer and its reason to each, so that a short "yes" is enough of a reply. While the reason for wanting it is still unclear, ask about that openly, without suggesting an answer.
+Ask one to three questions per round, only ones that can be answered now. A question that depends on another answer waits for the next round. Attach your recommended answer and its reason to each, so that a short "yes" is enough of a reply.
+
+The one question without a recommended answer is why they want it. Ask it first, openly, unless they already said why: a suggested reason is easy to accept and hides the real one.
 
 Pick from these by what would change the decision most. This is not a checklist to run through.
 
@@ -56,13 +58,13 @@ When the user is tired of questions or tells you to decide, fill the rest with y
 
 ## 4. Offer different shapes
 
-Once the need is clear, show two or three options that differ in kind, not only in size. Include the smallest version that would be useful, and include "do not make it" or "use what exists" whenever that is realistic. For each, say what using it is like, what it gives up, and its main risk. Recommend one.
+Once the need is clear, show two or three options that differ in kind, not only in size. Include the smallest version that would be useful, and include "do not make it" or "use what exists" whenever that is realistic. For each, say what using it is like, what it gives up, and its main risk. Recommend one, and wait for the user to choose.
 
 When words cannot settle a point (how it feels, whether it is possible at all), suggest a throwaway trial instead of more questions. State the single question the trial answers, and build it only if the user agrees. Use the `prototype` skill for it when that is installed.
 
 ## 5. Write the concept note
 
-Stop asking when the remaining open points would not change what gets made. Then write the note, with headings in the user's language. In Japanese, use these:
+Stop asking when the remaining open points would not change what gets made. Choose the conclusion like this: "make it" when the need has been seen and no open assumption could overturn it, "try it small" when one could, "use what exists" when the core is already covered, "not now" when no real moment of need came up. Then write the note, with headings in the user's language. In Japanese, use these:
 
 ```markdown
 # <構想の名前>
