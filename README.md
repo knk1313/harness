@@ -45,6 +45,7 @@ Claude Codeで開発するための、コマンドの集まりです。
 | [diff-review](skills/diff-review/SKILL.md) | 差分を決まった観点でレビューする。`/harness:review` もこれを読む |
 | [design-handoff](skills/design-handoff/SKILL.md) | 上位モデルで設計して計画ファイルに書き、実装を [implementer](agents/implementer.md) に渡す |
 | [create-pr](skills/create-pr/SKILL.md) | リポジトリの手順とPRのテンプレートに沿って、PRを作る・更新する |
+| [session-retro](skills/session-retro/SKILL.md) | 終わった作業の記録から、つまずいた所と、仕組みの直し方を出す。直すのは、選ばれたものだけ |
 
 ## 編集後の検査
 
@@ -78,7 +79,7 @@ bash scripts/usage/report.sh [--days N] [記録のディレクトリ]
 | `skills/` | スキルの本体 |
 | `agents/` | スキルが呼ぶサブエージェント。`implementer` は、計画の作業単位1つをSonnetで実装する |
 | `hooks/` | 自動で動く hook の設定 |
-| `scripts/` | コマンドと hook が呼ぶスクリプトと、手で動かす集計 |
+| `scripts/` | コマンド、スキル、hook が呼ぶスクリプトと、手で動かす集計 |
 | `templates/` | コマンドが埋めて置くファイル |
 | `tests/` | スクリプトとひな型の契約のテスト |
 | `references/` | コマンドが必要なときだけ読む資料 |
