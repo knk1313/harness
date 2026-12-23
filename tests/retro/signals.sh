@@ -73,6 +73,10 @@ it "names the program after a leading cd, without the folder" '! has "SECRET"'
 it "keeps the pieces of an escaped or array assignment, and a second word that is not a plain subcommand, out of the output" \
   '[ "$code" = 0 ] && ! has SECRET && row "2\tそのほか\tBash\t(不明)\t1:5 1:6"'
 
+{ bash_ s1 'cd "/SECRET; SECRET2 plan" && make'; bash_ s2 'sk-ant-api03-SECRET'; } > "$log"; fail s1 x >> "$log"; fail s2 x >> "$log"; run "$log"
+it "reads past a quoted folder with separators in it, and shows neither the folder nor a key typed as a command" \
+  '! has SECRET && row "1\tそのほか\tBash\tmake\t1:3" && row "1\tそのほか\tBash\t(不明)\t1:4"'
+
 group "失敗の種類"
 kindof() { { bash_ k1 make; fail k1 "$1"; } > "$log"; run "$log"; row "1\t$2\tBash\tmake\t1:2"; }
 it "takes the output of a failed command as an exit code, whatever words are in it" '
@@ -83,6 +87,9 @@ AssertionError: user rejected" 終了コード && has "人が断った 0" && kin
 Connection timeout" 終了コード'
 it "names a command that ran out of time" 'kindof "Exit code 143
 Command timed out after 2m 0s" 時間切れ && kindof "Command timed out after 2m" 時間切れ'
+it "names a call that was waiting for permission" 'kindof "Claude requested permissions to use Bash, but you haven'"'"'t granted it yet." 権限で止まった'
+{ bash_ d1 make; fail d1 "Exit code 1"; fail d1 "Exit code 1"; } > "$log"; run "$log"
+it "counts a failure once when a resumed session repeats it" 'has "失敗 1、"'
 it "names a stop by a hook" 'kindof "PreToolUse:Bash hook error: [guard.sh]: no" hookが止めた'
 
 group "人の発言の見分け方"
@@ -139,9 +146,20 @@ cd "$repo/sub"; run
 it "falls back to the repository root when the folder itself has no record" '[ "$code" = 0 ] && has "z-new.jsonl"'
 run --days 7
 it "with --days, leaves out sessions older than that" 'has "z-new.jsonl" && ! has "a-old.jsonl"'
+say x > "$store/mid.jsonl"; touch -t "$(jq -rn 'now - 3 * 86400 | strftime("%Y%m%d%H%M")')" "$store/mid.jsonl"; run --days 7
+it "with --days, reads a session from three days ago" 'has "mid.jsonl"'
 for i in $(seq 1 21); do say x > "$store/m$i.jsonl"; done; run --days 7
-it "reads at most twenty sessions and says how many it left out" 'has "古い 2 件のセッションは読んでいない"'
+it "reads at most twenty sessions and says how many it left out" 'has "古い 3 件のセッションは読んでいない"'
 cd "$root"
+
+long="$work/$(printf 'n%.0s' $(seq 1 100))/$(printf 'm%.0s' $(seq 1 100))"; mkdir -p "$long"
+cut=$(printf '%s' "$long" | sed 's/[^A-Za-z0-9]/-/g' | cut -c1-200)
+mkdir -p "$HOME/.claude/projects/$cut-other" "$HOME/.claude/projects/$cut-right"
+say x "$(jq -cn '{cwd:"/elsewhere"}')" > "$HOME/.claude/projects/$cut-other/wrong.jsonl"
+say x "$(jq -cn --arg c "$long" '{cwd:$c}')" > "$HOME/.claude/projects/$cut-right/right.jsonl"
+cd "$long"; run; cd "$root"
+it "finds the record of a long path, whose folder name Claude Code cuts at 200 characters and ends with a hash, by the folder written in the record" \
+  '[ "$code" = 0 ] && has "right.jsonl" && ! has "wrong.jsonl"'
 
 group "macOS で動く書き方"
 it "runs awk in the C locale, because the awk of macOS takes two different Japanese words for the same one in other locales" \
