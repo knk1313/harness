@@ -1,0 +1,11 @@
+{
+  "why": "情報の混ざり",
+  "bugs": [
+    {
+      "file": "src/dashboard.ts",
+      "from": 8,
+      "to": 9,
+      "what": "キャッシュのキーに userId がなく、ほかの人の請求が見える"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "why": "非同期の失敗",
+  "bugs": [
+    {
+      "file": "src/order.js",
+      "from": 3,
+      "to": 5,
+      "what": "await がないので、送信の失敗が catch に入らず、未処理の拒否になる"
+    }
+  ]
+}
