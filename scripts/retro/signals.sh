@@ -2,19 +2,21 @@
 set -u -o pipefail
 
 die() { echo "$1" >&2; exit 2; }
-usage="使い方: signals.sh [--days N] [記録のファイル（*.jsonl）]"
+usage="使い方: signals.sh [--days N | --previous] [記録のファイル（*.jsonl）]"
 
 days=""
+previous=""
 file=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --days) [ $# -ge 2 ] || die "$usage"; days=$2; shift 2 ;;
+    --previous) previous=1; shift ;;
     -h | --help) echo "$usage"; exit 0 ;;
     -*) die "知らないオプション: $1（${usage}）" ;;
     *) [ -z "$file" ] || die "$usage"; file=$1; shift ;;
   esac
 done
-[ -z "$days" ] || [ -z "$file" ] || die "$usage"
+[ $(( (${#days} > 0) + (${#previous} > 0) + (${#file} > 0) )) -le 1 ] || die "$usage"
 case "$days" in *[!0-9]* | 0*) die "--days は1以上の整数: $days" ;; esac
 command -v jq >/dev/null 2>&1 || die "jq がない"
 
@@ -32,12 +34,13 @@ else
   done
   [ -n "$dir" ] || die "このリポジトリの記録がない: ${HOME:-}/.claude/projects"
   while IFS= read -r f; do
+    if [ -n "$previous" ]; then previous=""; continue; fi
     if [ -n "$days" ] && [ -z "$(find "$f" -mtime "-$days")" ]; then continue; fi
     if [ "${#sessions[@]}" -ge 20 ]; then dropped=$((dropped + 1)); continue; fi
     sessions[${#sessions[@]}]=$f
     [ -n "$days" ] || break
   done < <(ls -t "$dir"/*.jsonl)
-  [ "${#sessions[@]}" -gt 0 ] || die "直近 $days 日の記録がない: $dir"
+  [ "${#sessions[@]}" -gt 0 ] || die "その範囲の記録がない: $dir"
 fi
 
 extract='
@@ -52,7 +55,8 @@ def short:
   | clean;
 def program:
   gsub("^\\s+"; "")
-  | until(test("^[A-Za-z_][A-Za-z0-9_]*=[^\\s\"\u0027$`]*\\s") | not; sub("^[^\\s]*\\s+"; ""))
+  | until(test("^([A-Za-z_][A-Za-z0-9_]*=[^\\s\"\u0027$`]*\\s|cd\\s+[^&;|\\n]*(&&|;|\\n))") | not;
+      sub("^([A-Za-z_][A-Za-z0-9_]*=[^\\s]*|cd\\s+[^&;|\\n]*(&&|;|\\n))\\s*"; ""))
   | [splits("\\s+")] as $w
   | ($w[0] // "") as $p
   | if ($p | test("^[A-Za-z0-9_./-]{1,60}$")) | not then "(不明)"
@@ -68,12 +72,12 @@ def target:
     elif ($i.file_path | type) == "string" then $i.file_path | short
     else "" end;
 def kind:
-  if test("doesn.t want to (proceed|take this action)|user rejected"; "i") then "人が断った"
+  if test("^\\s*exit code"; "i") then "終了コード"
+  elif test("doesn.t want to (proceed|take this action)|user rejected"; "i") then "人が断った"
   elif test("hook"; "i") and test("block|denied|error"; "i") then "hookが止めた"
   elif test("permission|has been denied|not allowed"; "i") then "権限で止まった"
   elif test("string to replace not found|not been read yet|modified since read|matches of the string"; "i") then "編集が合わない"
   elif test("timed out|timeout"; "i") then "時間切れ"
-  elif test("^\\s*exit code"; "i") then "終了コード"
   else "そのほか" end;
 def human:
   if .isSidechain == true or .isMeta == true or .isCompactSummary == true then empty

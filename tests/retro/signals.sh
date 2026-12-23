@@ -24,6 +24,8 @@ run "$work/none.jsonl"
 it "exits 2 when the file does not exist" '[ "$code" = 2 ]'
 run --days 3 "$work/none.jsonl"
 it "exits 2 when both a period and a file are given" '[ "$code" = 2 ]'
+run --days 3 --previous
+it "exits 2 when both a period and --previous are given" '[ "$code" = 2 ]'
 
 log="$work/s.jsonl"
 {
@@ -61,6 +63,11 @@ it "prints no message text, tool output, or command arguments, because records h
 for i in 1 2 3; do bash_ q$i 'TOKEN="SECRETVALUE" SECRETX=$(cat SECRETFILE) run'; done > "$log"; run "$log"
 it "prints a placeholder when the program name cannot be read safely" 'row "3\tBash\t(不明)\t1:1 1:2 1:3" && ! has SECRET'
 
+{ bash_ f1 "cd /SECRET && npm test"; fail f1 "Exit code 1
+permission denied: hook error, timed out"; } > "$log"; run "$log"
+it "calls a failed command an exit code even when its output mentions permissions, hooks, or timeouts" 'row "1\t終了コード\tBash\tnpm test\t1:2"'
+it "names the program after a leading cd, without the folder" '! has "SECRET"'
+
 group "書き直しの数え方"
 for i in 1 2 3 4 5; do call e$i Edit "{\"file_path\":\"/y\",\"old_string\":\"$i\"}"; done > "$log"
 cat "$log" "$log" > "$log.2"; run "$log.2"
@@ -80,6 +87,8 @@ bash_ z1 "ls" > "$store/new/subagents/agent-1.jsonl"
 run
 it "reads the newest session of the current folder by default" '[ "$code" = 0 ] && has "人の発言 2、" && ! has "old.jsonl"'
 it "reads the subagents of that session too" 'has "ツールの呼び出し 1、" && has "agent-1.jsonl"'
+run --previous
+it "with --previous, skips the newest session, which is the retro itself when it was started in a new session" 'has "old.jsonl" && ! has "new.jsonl"'
 cd "$repo/sub"; run
 it "falls back to the repository root when the folder itself has no record" '[ "$code" = 0 ] && has "new.jsonl"'
 run --days 7

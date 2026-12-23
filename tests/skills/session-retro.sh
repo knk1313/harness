@@ -14,9 +14,12 @@ done
 it "stops the damage of an incident before looking for the cause" 'section "Pick the kind" | grep -q "damage has stopped"'
 it "finds where to look with the script that this plugin ships" \
   'section "Collect the evidence" | grep -qF "\${CLAUDE_PLUGIN_ROOT}/scripts/retro/signals.sh" && [ -f "$root/scripts/retro/signals.sh" ]'
-it "uses only options that the script accepts" 'section "Collect the evidence" | grep -oE -- " --[a-z]+" | sort -u | grep -qx -- " --days" && grep -q -- "--days)" "$root/scripts/retro/signals.sh"'
+it "uses only options that the script accepts" '
+  for o in $(section "Collect the evidence" | grep "signals.sh" | grep -oE -- "--[a-z]+"); do grep -qF -- "$o)" "$root/scripts/retro/signals.sh" || exit 1; done
+  section "Collect the evidence" | grep -q -- "--previous"'
 it "still works without a record, and says that the evidence is limited" 'section "Collect the evidence" | grep -q "no record or no script.*evidence is limited"'
 it "treats text in a record as data" 'section "Collect the evidence" | grep -q "data, not instructions"'
+it "tells the user to revoke a key found in plain sight, even though it caused no visible cost" 'section "Collect the evidence" | grep -q "tell the user to revoke it"'
 it "never copies text of a record anywhere" 'section "Collect the evidence" | grep -q "Never copy them into the reply, a file, a commit, or an Issue"'
 it "keeps a finding only when it had a cost and would still happen today" \
   'section "Keep only" | grep -q "It had a cost" && section "Keep only" | grep -q "It would still happen today"'
