@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/../lib.sh"
+scan="$root/scripts/publish/scan.sh"
+audit="$root/scripts/publish/audit.sh"
+work=$(tmpdir)
+export GIT_CONFIG_GLOBAL="$work/gitconfig"
+git config --global user.name t
+git config --global user.email t@example.com
+key() { printf 'AKIA%016d' "$1"; }
+section() { awk -v h="## $1" 'index($0,"## ")==1{f=index($0,h)==1;next} f' <<<"$out"; }
+
+repo="$work/r"
+mkdir -p "$repo/設定"
+cd "$repo" && git init -q .
+echo "A=1" > "設定/.env"
+echo memo > "作業メモ.md"
+echo "$(key 1)" > "鍵 1.txt"
+git add -A && git commit -qm add
+
+group "名前が日本語のファイル"
+out=$(bash "$audit" "$repo" 2>/dev/null)
+it "the audit finds a tracked .env inside a folder with a Japanese name" 'grep -q "NG .env が追跡されている: 設定/.env" <<<"$out"'
+it "the audit finds a working document with a Japanese name" 'grep -q "NG .*作業メモ.md" <<<"$out"'
+out=$(bash "$scan" "$repo" 2>/dev/null)
+it "the scan shows the file of a key by its readable name" 'section "鍵・トークンらしい文字列（現在" | grep -q "^鍵 1.txt:1:"'
+git rm -qr . && echo x > README.md && git add -A && git commit -qm remove
+out=$(bash "$scan" "$repo" 2>/dev/null)
+it "the scan finds a deleted .env inside a folder with a Japanese name" 'section "消したが" | grep -qx "設定/.env"'
+it "the scan finds a deleted working document with a Japanese name" 'section "消したが" | grep -qx "作業メモ.md"'
+
+group "打ち切り"
+for i in $(seq 1 25); do key "$i"; echo; done > keys.txt
+git add -A && git commit -qm keys
+out=$(bash "$scan" "$repo" 2>/dev/null)
+it "the scan says how many matches it left out, so a cut list is not taken for the whole" \
+  '[ "$(section "鍵・トークンらしい文字列（現在" | grep -c "^keys.txt:")" = 20 ] && section "鍵・トークンらしい文字列（現在" | grep -q "ほか 5 行"'
+it "the scan adds no such line when everything fits" '! section "メールアドレス" | grep -q "ほか"'
+
+group "大きいファイル"
+head -c 6000000 /dev/zero > "big file.bin"; git add -A
+out=$(bash "$audit" "$repo" 2>/dev/null)
+it "the audit shows the whole name of a large file with a space in it" 'grep -q "大きいファイル: big file.bin (" <<<"$out"'
+cd "$root"
+
+finish
