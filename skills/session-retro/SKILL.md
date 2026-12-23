@@ -22,7 +22,7 @@ Say which kind you took. For an incident, first make sure the damage has stopped
 
 ## 2. Collect the evidence
 
-In Claude Code, let the script find where to look. It prints counts and line numbers only, never the text.
+In Claude Code, let the script find where to look. It prints counts, line numbers, file paths, and program names, never the text of a message or the arguments of a command.
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/retro/signals.sh             # the newest session: this one

@@ -68,6 +68,42 @@ permission denied: hook error, timed out"; } > "$log"; run "$log"
 it "calls a failed command an exit code even when its output mentions permissions, hooks, or timeouts" 'row "1\t終了コード\tBash\tnpm test\t1:2"'
 it "names the program after a leading cd, without the folder" '! has "SECRET"'
 
+{ bash_ g1 'PASS=my\ SECRET1 psql'; bash_ g2 'KEYS=(SECRET2 SECRET3) run'; bash_ g3 'npm SECRET4-Token'; bash_ g4 'git sk-SECRET5'; } > "$log"; fail g1 x >> "$log"; fail g2 x >> "$log"; fail g3 x >> "$log"; fail g4 x >> "$log"; run "$log"
+it "keeps the pieces of an escaped or array assignment, and a second word that is not a plain subcommand, out of the output" \
+  '[ "$code" = 0 ] && ! has SECRET && row "2\tそのほか\tBash\t(不明)\t1:5 1:6"'
+
+group "失敗の種類"
+kindof() { { bash_ k1 make; fail k1 "$1"; } > "$log"; run "$log"; row "1\t$2\tBash\tmake\t1:2"; }
+it "takes the output of a failed command as an exit code, whatever words are in it" '
+  kindof "Exit code 1
+src/useHook.ts: error TS2304" 終了コード && kindof "Exit code 255
+Permission denied (publickey)" 終了コード && kindof "Exit code 1
+AssertionError: user rejected" 終了コード && has "人が断った 0" && kindof "Exit code 28
+Connection timeout" 終了コード'
+it "names a command that ran out of time" 'kindof "Exit code 143
+Command timed out after 2m 0s" 時間切れ && kindof "Command timed out after 2m" 時間切れ'
+it "names a stop by a hook" 'kindof "PreToolUse:Bash hook error: [guard.sh]: no" hookが止めた'
+
+group "人の発言の見分け方"
+blocks() { jq -cn --argjson c "$1" --argjson more "${2:-{\}}" '{type:"user",message:{content:$c}} + $more'; }
+{
+  blocks '[{"type":"text","text":"<system-reminder>x</system-reminder>"},{"type":"text","text":"no, not that"}]'
+  say "<command-name>/x</command-name><command-args>redo it</command-args>"
+  say "<command-name>/x</command-name><command-args></command-args>"
+  blocks '[{"type":"tool_result","tool_use_id":"q","content":"y"},{"type":"text","text":"stop there"}]'
+  blocks '[{"type":"tool_result","tool_use_id":"q","content":"y"}]'
+  say "work of a subagent" '{"isSidechain":true}'
+  say "again" '{"uuid":"u1"}'; say "again" '{"uuid":"u1"}'
+} > "$log"; run "$log"
+it "finds what the user said next to injected text, after a command name, and next to a tool result" \
+  'awk "/^## 人の発言の場所/{getline;print}" <<<"$out" | grep -qx "1:1 1:2 1:4 1:7"'
+it "leaves out the prompts of subagents, and counts a copied message once" 'has "人の発言 4、"'
+
+group "長い入力"
+{ jq -Rsc '{type:"assistant",message:{content:[{type:"tool_use",id:"h1",name:"Bash",input:{command:("cat > f <<X\n" + .)}}]}}' < <(awk 'BEGIN{for(i=0;i<60000;i++) printf "word %d\n", i}'); fail h1 x; } > "$log"
+started=$SECONDS; run "$log"
+it "reads a long heredoc in seconds, because only the first words are split" '[ $((SECONDS - started)) -lt 10 ] && row "1\tそのほか\tBash\tcat\t1:2"'
+
 group "書き直しの数え方"
 for i in 1 2 3 4 5; do call e$i Edit "{\"file_path\":\"/y\",\"old_string\":\"$i\"}"; done > "$log"
 cat "$log" "$log" > "$log.2"; run "$log.2"
@@ -75,24 +111,33 @@ it "lists a file edited five times, and counts a call once when a resumed sessio
   'row "5\t/y\t1:1 1:2 1:3 1:4 1:5" && has "ツールの呼び出し 5、"'
 it "does not list different edits of one file as the same call repeated" '! grep -q "Edit" <<<"$(sed -n "/^## 同じ呼び出し/,/^## 何度も/p" <<<"$out")"'
 
+for i in 1 2 3 4; do call n$i Edit "{\"file_path\":\"/four\",\"old_string\":\"$i\"}"; done > "$log"
+for i in 1 2; do bash_ m$i "make x"; done >> "$log"
+for i in 1 2 3 4 5; do call w$i NotebookEdit "{\"notebook_path\":\"/n$i.ipynb\"}"; done >> "$log"; run "$log"
+it "leaves out four edits and two repeats, which are ordinary" '! has "/four" && ! has "make"'
+it "tells notebooks apart by their path" '! sed -n "/^## 何度も/,/^## 人が/p" <<<"$out" | grep -qE "^[0-9]"'
+{ call o1 Read "$(jq -cn --arg p "${HOME}2/a	b" '{file_path:$p}')"; fail o1 x; } > "$log"; run "$log"
+it "shortens only the home folder itself, and keeps a tab in a name from breaking the table" 'row "1\tそのほか\tRead\t${HOME}2/a?b\t1:2"'
+
 group "記録の探し方"
 repo="$work/my repo.x"; mkdir -p "$repo/sub"; (cd "$repo" && git init -q .)
 store="$HOME/.claude/projects/$(printf '%s' "$repo" | sed 's/[^A-Za-z0-9]/-/g')"
 cd "$repo"; run
 it "exits 2 and says so when the repository has no record" '[ "$code" = 2 ] && grep -q "記録がない" "$work/err"'
-mkdir -p "$store/new/subagents"
-say one > "$store/old.jsonl"; touch -t 202001010000 "$store/old.jsonl"
-{ say one; say two; } > "$store/new.jsonl"
-bash_ z1 "ls" > "$store/new/subagents/agent-1.jsonl"
+ago=$(jq -rn 'now - 9 * 86400 | strftime("%Y%m%d%H%M")')
+mkdir -p "$store/z-new/subagents"
+say one > "$store/a-old.jsonl"; touch -t "$ago" "$store/a-old.jsonl"
+{ say one; say two; } > "$store/z-new.jsonl"
+bash_ z1 "ls" > "$store/z-new/subagents/agent-1.jsonl"
 run
-it "reads the newest session of the current folder by default" '[ "$code" = 0 ] && has "人の発言 2、" && ! has "old.jsonl"'
+it "reads the newest session of the current folder by default" '[ "$code" = 0 ] && has "人の発言 2、" && ! has "a-old.jsonl"'
 it "reads the subagents of that session too" 'has "ツールの呼び出し 1、" && has "agent-1.jsonl"'
 run --previous
-it "with --previous, skips the newest session, which is the retro itself when it was started in a new session" 'has "old.jsonl" && ! has "new.jsonl"'
+it "with --previous, skips the newest session, which is the retro itself when it was started in a new session" 'has "a-old.jsonl" && ! has "z-new.jsonl"'
 cd "$repo/sub"; run
-it "falls back to the repository root when the folder itself has no record" '[ "$code" = 0 ] && has "new.jsonl"'
+it "falls back to the repository root when the folder itself has no record" '[ "$code" = 0 ] && has "z-new.jsonl"'
 run --days 7
-it "with --days, leaves out sessions older than that" 'has "new.jsonl" && ! has "old.jsonl"'
+it "with --days, leaves out sessions older than that" 'has "z-new.jsonl" && ! has "a-old.jsonl"'
 for i in $(seq 1 21); do say x > "$store/m$i.jsonl"; done; run --days 7
 it "reads at most twenty sessions and says how many it left out" 'has "古い 2 件のセッションは読んでいない"'
 cd "$root"

@@ -54,38 +54,44 @@ def short:
   | if ($h | length) > 1 and startswith($h + "/") then "~" + .[($h | length):] else . end
   | clean;
 def program:
-  gsub("^\\s+"; "")
-  | until(test("^([A-Za-z_][A-Za-z0-9_]*=[^\\s\"\u0027$`]*\\s|cd\\s+[^&;|\\n]*(&&|;|\\n))") | not;
-      sub("^([A-Za-z_][A-Za-z0-9_]*=[^\\s]*|cd\\s+[^&;|\\n]*(&&|;|\\n))\\s*"; ""))
-  | [splits("\\s+")] as $w
-  | ($w[0] // "") as $p
-  | if ($p | test("^[A-Za-z0-9_./-]{1,60}$")) | not then "(不明)"
-    else ($p | sub("^.*/"; "")) as $n
-      | if ($n | IN("git", "gh", "npm", "pnpm", "yarn", "bun", "cargo", "go", "docker", "uv"))
-          and (($w[1] // "") | test("^[a-z][a-z-]{0,20}$"))
-        then "\($n) \($w[1])" else $n end
-    end;
+  sub("^\\s+"; "")
+  | until(test("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*\\s|cd\\s+[^&;|\\n]*(&&|;|\\n))") | not;
+      sub("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*|cd\\s+[^&;|\\n]*(&&|;|\\n))\\s*"; ""))
+  | [.[0:400] | splits("\\s+")] as $w
+  | ($w[0] | sub("^.*/"; "")) as $p
+  | if ($w[0] | test("^[A-Za-z0-9_./-]{1,200}$") | not) or ($p | test("^[A-Za-z0-9_.-]{1,40}$") | not) then "(不明)"
+    elif ($p | IN("git", "gh", "npm", "pnpm", "yarn", "bun", "cargo", "go", "docker", "uv"))
+      and (($w[1] // "") | test("^[a-z][a-z-]{0,20}$")) then "\($p) \($w[1])"
+    else $p end;
 def target:
   .input as $i
   | if ($i | type) != "object" then ""
     elif .name == "Bash" and ($i.command | type) == "string" then $i.command | program
-    elif ($i.file_path | type) == "string" then $i.file_path | short
-    else "" end;
+    else ($i.file_path // $i.notebook_path) | if type == "string" then short else "" end end;
 def kind:
-  if test("^\\s*exit code"; "i") then "終了コード"
-  elif test("doesn.t want to (proceed|take this action)|user rejected"; "i") then "人が断った"
-  elif test("hook"; "i") and test("block|denied|error"; "i") then "hookが止めた"
-  elif test("permission|has been denied|not allowed"; "i") then "権限で止まった"
-  elif test("string to replace not found|not been read yet|modified since read|matches of the string"; "i") then "編集が合わない"
-  elif test("timed out|timeout"; "i") then "時間切れ"
-  else "そのほか" end;
+  (sub("^\\s+"; "") | split("\n")[0] // "" | .[0:300]) as $l
+  | if .[0:2000] | test("^\\s*exit code [0-9]+\\s+command timed out"; "i") then "時間切れ"
+    elif $l | test("^exit code"; "i") then "終了コード"
+    elif $l | test("^the user doesn.t want to|^user rejected"; "i") then "人が断った"
+    elif $l | test("\\bhook\\b.*(error|block|denied)|(blocked|denied) by .*\\bhook\\b"; "i") then "hookが止めた"
+    elif $l | test("^permission|has been denied|not allowed|requires approval"; "i") then "権限で止まった"
+    elif $l | test("string to replace not found|not been read yet|modified since read|matches of the string"; "i") then "編集が合わない"
+    elif $l | test("timed out"; "i") then "時間切れ"
+    else "そのほか" end;
+def spoken:
+  if test("^\\s*$") then empty
+  elif test("^\\s*\\[Request interrupted by user") then "I"
+  elif test("^\\s*<command-") then (if test("<command-args>\\s*[^<\\s]") then "M" else empty end)
+  elif test("^\\s*<(local-command|system-reminder|task-notification|bash-)") then empty
+  else "M" end;
 def human:
   if .isSidechain == true or .isMeta == true or .isCompactSummary == true then empty
-  else (.message.content | text) as $t
-    | if ($t | test("^\\s*$")) then empty
-      elif ($t | startswith("[Request interrupted by user")) then ["I"]
-      elif ($t | test("^\\s*<(command-|local-command|system-reminder|task-notification|bash-)")) then empty
-      else ["M"] end
+  else (.uuid // "line \($file) \(input_line_number)" | tostring | clean) as $key
+    | [.message.content
+        | if type == "string" then .
+          elif type == "array" then .[] | select(type == "object" and .type == "text" and (.text | type) == "string") | .text
+          else empty end
+        | .[0:2000] | spoken] | unique[] | [., $key]
   end;
 
 select(test("^\\s*$") | not)
@@ -99,10 +105,8 @@ select(test("^\\s*$") | not)
         (.message.content | if type == "array" then .[] else empty end
           | select(type == "object" and .type == "tool_result" and .is_error == true and (.tool_use_id | type) == "string")
           | ["E", .tool_use_id, (.content | text | kind)]),
-        (if (.message.content | type) == "string"
-            or ((.message.content | type) == "array" and all(.message.content[]; type == "object" and .type != "tool_result"))
-         then human else empty end)
-      elif .type == "system" and .subtype == "compact_boundary" then ["Z"]
+        human
+      elif .type == "system" and .subtype == "compact_boundary" then ["Z", (.uuid // "line \($file) \(input_line_number)" | tostring | clean)]
       else empty end)
    catch ["S"])
 | [$file, $n] + . | map(tostring) | join("\t")
@@ -121,13 +125,14 @@ function table(title, header) {
 }
 BEGIN { FS = "\t" }
 { at = $1 ":" $2 }
+$3 ~ /^[IMZ]$/ { if (($3, $4) in heard) next; heard[$3, $4] = 1 }
 $3 == "C" {
   if ($4 in tool) next
   calls++
   tool[$4] = $5; what[$4] = $6
   k = $5 "\t" $6 "\t" $7
   same[k]++; samewhere[k] = samewhere[k] " " at
-  if ($5 ~ /^(Edit|MultiEdit|Write|NotebookEdit)$/) { edit[$6]++; editwhere[$6] = editwhere[$6] " " at }
+  if ($6 != "-" && $5 ~ /^(Edit|MultiEdit|Write|NotebookEdit)$/) { edit[$6]++; editwhere[$6] = editwhere[$6] " " at }
   next
 }
 $3 == "E" {
