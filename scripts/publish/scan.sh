@@ -6,7 +6,8 @@ set -u
 cd "${1:-.}" || exit 2
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "git リポジトリではない" >&2; exit 2; }
 EXCL=(':!*.lock' ':!package-lock.json' ':!*.min.js' ':!*.svg' ':!*.png' ':!*.jpg')
-lim() { head -n "${1:-20}"; }
+lim() { awk -v n="${1:-20}" 'NR <= n { print } END { if (NR > n) printf "（ほか %d 行。上限で切ったので、残りも見て判断する）\n", NR - n }'; }
+git() { command git -c core.quotePath=false "$@"; }
 
 echo "# 秘密情報・個人情報の検査"
 echo
