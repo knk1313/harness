@@ -1,6 +1,6 @@
 ---
 name: "prototype"
-description: "作る前に1つの疑問へ答えるための、捨てる前提の試作を作るときに使う。画面の見た目や操作感を比べたい、ロジックや状態の動きを触って確かめたい、技術的にできるか・速さや精度が足りるかを測りたい、裏側の構成が成り立つかを通しで確かめたい、というときに使う。「試作して」「プロトタイプ作って」「モック作って」「PoCやって」「これできるか試して」「何パターンか見せて」と言われたときに使う。何を作るか自体が決まっていないときはidea-sparring、本番のコードの設計と実装はdesign-handoffを使う。"
+description: "作る前に1つの疑問へ答えるための、捨てる前提の試作を作るときに使う。画面の見た目や操作感を比べたい、ロジックや状態の動きを触って確かめたい、技術的にできるか・速さや精度が足りるかを測りたい、裏側の構成が成り立つかを通しで確かめたい、というときに使う。「試作して」「プロトタイプ作って」「モック作って」「PoCやって」「これ技術的にできるか試して」「画面を何パターンか見せて」と言われたときに使う。何を作るか自体が決まっていないときはidea-sparring、本番のコードの設計と実装はdesign-handoffを使う。"
 ---
 
 # Prototype
@@ -45,7 +45,7 @@ The kind decides what is made real and what is faked. A wrong kind gives an answ
 - One command, or one file to open, starts it
 - Leave out tests, error handling, settings, and abstractions, unless they are the thing being asked about
 - State what is faked, on the screen or in the output, so that nobody takes it for a working feature
-- No real personal data, no production database, no writes to outside services. Before using a paid service, tell the user the expected cost and get a yes
+- No real personal data, no production database, no writes to outside services other than a resource made for this test. Before using a paid service, tell the user the expected cost and get a yes
 - Follow the existing look and stack of the project when the answer depends on them. Otherwise take whatever is fastest
 
 ## 4. Get the answer

@@ -20,7 +20,7 @@ Say which one it is. An experiment that quietly becomes the product is the most 
 ## Build
 
 - Connect the real parts end to end, with the thinnest content in each: one kind of request, one table, one message. Do not mock the connection in question; the behavior of the real database, queue, or OS is the thing being tested
-- Run everything locally in containers or processes when that is close enough. When the answer depends on the cloud service itself (cold start, limits, network delay), use the smallest real one after telling the user the cost, and delete it at the end
+- Run everything locally in containers or processes when that is close enough. When the answer depends on the cloud service itself (cold start, limits, network delay), use the smallest real one, made for this test, after telling the user the cost and getting a yes. Delete it at the end
 - To compare two designs, keep the same request, data, and load for both, and change one thing
 
 ## Try to break it
@@ -28,11 +28,11 @@ Say which one it is. An experiment that quietly becomes the product is the most 
 Passing the ordinary path proves little. From this list, force only what the claim is about:
 
 - Load: the expected peak, then ten times that, with a realistic amount of data already stored. Record the slowest requests, not only the average, and what ran out first
-- Failure: stop one part in the middle of the work, make another slow, deliver the same message twice, fill the disk or the queue. Then check what was lost, doubled, or left stuck, and how it recovers. Count how often the work and its outside effects (mail, payment, file) really ran, not only the final state: a job marked done once may have run twice
+- Failure: stop one part in the middle of the work, make another slow, deliver the same message twice, fill the queue or a disk volume with a size limit. Then check what was lost, doubled, or left stuck, and how it recovers. Count how often the work and its outside effects (mail, payment, file) really ran, not only the final state: a job marked done once may have run twice
 - Change: make one change that is likely in the next months, and count the parts it touches
 - Sight: when something failed above, could the cause be found from the logs?
 
-Test only a local environment, or one made for this. Never put load or failures on production or on someone else's service.
+Test only a local environment, or one made for this. Never put load or failures on production, on someone else's service, or on the user's own machine in a way that reaches beyond the test.
 
 ## Report
 

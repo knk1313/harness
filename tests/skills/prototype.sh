@@ -14,11 +14,11 @@ for f in "$dir"/references/*.md; do
   it "$(basename "$f") is named in the table of kinds, so it is read" 'kinds | grep -qF "references/$(basename "$f")"'
 done
 it "has five kinds, each with what is real, what is faked, who judges, and an existing file to read" '
-  [ "$(kinds | wc -l | tr -d " ")" = 5 ] && [ "$(kinds | awk -F"|" "NF!=8{print}" | wc -l | tr -d " ")" = 0 ] &&
-  for f in $(kinds | grep -oE "references/[a-z]+\.md"); do [ -f "$dir/$f" ] || exit 1; done'
+  [ "$(kinds | wc -l | tr -d " ")" = 5 ] && [ -z "$(kinds | awk -F"|" "{ if (NF != 8) print; else for (i = 2; i < 8; i++) if (\$i ~ /^ *\$/) print }")" ] &&
+  (for f in $(kinds | grep -oE "references/[a-z]+\.md"); do [ -f "$dir/$f" ] || exit 1; done)'
 it "reads only the file of the kind that was picked" 'section "Pick the kind" | grep -q "Read only the file of the kind"'
 it "fixes the question, the decision that waits for it, the bar, and the stopping point before any code" '
-  for w in Question "What changes with the answer" "How it is judged" "Stop at"; do section "Fix the question" | grep -qF -- "- **$w**" || exit 1; done'
+  (for w in Question "What changes with the answer" "How it is judged" "Stop at"; do section "Fix the question" | grep -qF -- "- **$w**" || exit 1; done)'
 it "does not build when either answer leads to the same next step" 'section "Fix the question" | grep -q "same next step, do not build"'
 it "stays away from the product code, which never imports it" 'section "Build it" | grep -q "Product code never imports from it"'
 it "touches no real personal data, production database, or outside service, and asks before spending money" \
