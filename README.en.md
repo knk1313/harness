@@ -73,6 +73,20 @@ bash scripts/usage/report.sh [--days N] [record directory]
 - It prints no message text or command arguments. For Bash it prints only the program (such as `npm test`), and counts a chain under its first command. It does print file and directory paths, so check them before sharing
 - The record format is not officially guaranteed, so a Claude Code update can leave numbers out
 
+## Measuring the review
+
+Compares `diff-review` with a plain "review this" on the same diffs. `evals/diff-review/` holds diffs with a planted bug and diffs with nothing to fix. Run it after changing the skill or the model to check by numbers that it still finds what it did.
+
+The current cases are small, and a review without the skill finds nearly all of them too. To see a difference, add what a real review missed as a case (`before/` for the old files, `after/` for the new ones, `expect.json` for the place).
+
+```text
+bash scripts/evals/review.sh run [--runs N] [--model name] [--case name] <result directory>
+```
+
+- It calls `claude -p` cases × 2 × N times, so it uses your quota. `--budget` caps the cost of one call (2 dollars by default)
+- Running it again with the same result directory runs only what is missing
+- Only findings marked as must-fix count. A matching place counts as found; the explanation itself is not judged
+
 ## Layout
 
 | Path | Contents |
@@ -83,5 +97,6 @@ bash scripts/usage/report.sh [--days N] [record directory]
 | `hooks/` | Settings for the hooks that run automatically |
 | `scripts/` | Scripts the commands, skills, and hooks call, and the usage report you run by hand |
 | `templates/` | Files the commands fill in and place |
+| `evals/` | Diffs and answers for measuring the review |
 | `tests/` | Contract tests for the scripts and templates |
 | `references/` | Material the commands read only when needed |

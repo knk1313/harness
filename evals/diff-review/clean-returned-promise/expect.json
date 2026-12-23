@@ -1,0 +1,4 @@
+{
+  "why": "await がないが、Promise を返していて router が待つ。id と total は数なので、CSVの囲みも要らない",
+  "bugs": []
+}

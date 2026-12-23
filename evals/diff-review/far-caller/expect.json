@@ -1,0 +1,11 @@
+{
+  "why": "変えていない呼び出し元",
+  "bugs": [
+    {
+      "file": "src/members/repository.ts",
+      "from": 18,
+      "to": 20,
+      "what": "null から undefined に変わり、変更していない profile.ts の === null を通り抜けて、存在しない会員で落ちる"
+    }
+  ]
+}
