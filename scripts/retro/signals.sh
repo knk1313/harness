@@ -30,7 +30,14 @@ else
   for at in "$PWD" "$(git rev-parse --show-toplevel 2>/dev/null)"; do
     [ -n "$at" ] || continue
     found="${HOME:-}/.claude/projects/$(jq -rn --arg p "$at" '$p | gsub("[^A-Za-z0-9]"; "-")')"
-    if ls "$found"/*.jsonl >/dev/null 2>&1; then dir=$found; break; fi
+    encoded=${found##*/}
+    if [ "${#encoded}" -gt 200 ]; then
+      for found in "${HOME:-}/.claude/projects/${encoded:0:200}-"*; do
+        ls "$found"/*.jsonl >/dev/null 2>&1 || continue
+        if cat "$found"/*.jsonl | jq -R -r 'fromjson? | .cwd? // empty' 2>/dev/null | grep -qxF -- "$at"; then dir=$found; break; fi
+      done
+      [ -z "$dir" ] || break
+    elif ls "$found"/*.jsonl >/dev/null 2>&1; then dir=$found; break; fi
   done
   [ -n "$dir" ] || die "このリポジトリの記録がない: ${HOME:-}/.claude/projects"
   while IFS= read -r f; do
@@ -55,11 +62,12 @@ def short:
   | clean;
 def program:
   sub("^\\s+"; "")
-  | until(test("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*\\s|cd\\s+[^&;|\\n]*(&&|;|\\n))") | not;
-      sub("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*|cd\\s+[^&;|\\n]*(&&|;|\\n))\\s*"; ""))
+  | until(test("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*\\s|cd\\s+(\"[^\"$`\\\\]*\"|\u0027[^\u0027]*\u0027|[^\\s&;|\"\u0027$`\\\\(]+)\\s*(&&|;|\\n))") | not;
+      sub("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*|cd\\s+(\"[^\"$`\\\\]*\"|\u0027[^\u0027]*\u0027|[^\\s&;|\"\u0027$`\\\\(]+)\\s*(&&|;|\\n))\\s*"; ""))
   | [.[0:400] | splits("\\s+")] as $w
   | ($w[0] | sub("^.*/"; "")) as $p
-  | if ($w[0] | test("^[A-Za-z0-9_./-]{1,200}$") | not) or ($p | test("^[A-Za-z0-9_.-]{1,40}$") | not) then "(不明)"
+  | if ($w[0] | test("^[A-Za-z0-9_./-]{1,200}$") | not) or ($p | test("^[A-Za-z0-9_.-]{1,40}$") | not)
+      or ($p | test("^(sk-|gh[pousr]_|github_pat_|xox[a-z]-|AKIA|AIza)")) then "(不明)"
     elif ($p | IN("git", "gh", "npm", "pnpm", "yarn", "bun", "cargo", "go", "docker", "uv"))
       and (($w[1] // "") | test("^[a-z][a-z-]{0,20}$")) then "\($p) \($w[1])"
     else $p end;
@@ -74,7 +82,7 @@ def kind:
     elif $l | test("^exit code"; "i") then "終了コード"
     elif $l | test("^the user doesn.t want to|^user rejected"; "i") then "人が断った"
     elif $l | test("\\bhook\\b.*(error|block|denied)|(blocked|denied) by .*\\bhook\\b"; "i") then "hookが止めた"
-    elif $l | test("^permission|has been denied|not allowed|requires approval"; "i") then "権限で止まった"
+    elif $l | test("^permission|requested permissions to|haven.t granted it|has been denied|not allowed|requires approval"; "i") then "権限で止まった"
     elif $l | test("string to replace not found|not been read yet|modified since read|matches of the string"; "i") then "編集が合わない"
     elif $l | test("timed out"; "i") then "時間切れ"
     else "そのほか" end;
