@@ -29,6 +29,10 @@ it "writes the real version anew instead of shipping the prototype" 'section "Ke
 it "deletes the prototype only after the user agrees" 'section "Keep the answer" | grep -q "only after the user agrees"'
 it "says that a walking skeleton is kept and so is not a prototype" \
   'grep -q "It is not a prototype: hand it to" "$dir/references/architecture.md"'
+it "an architecture test counts how often the work really ran, because a job marked done once may have run twice" \
+  'grep -q "really ran, not only the final state" "$dir/references/architecture.md"'
+it "a logic test does not claim to cover two writes at the same moment" 'grep -q "does not test two writes at the same moment" "$dir/references/logic.md"'
+it "the report has room for a choice and for a judgment that is still open" 'section "Keep the answer" | grep -q "yes, no, which one, or not known yet"'
 it "puts load and failures only on an environment made for it" 'grep -q "Never put load or failures on production" "$dir/references/architecture.md"'
 
 finish

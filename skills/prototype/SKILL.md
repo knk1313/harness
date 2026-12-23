@@ -11,12 +11,12 @@ Reply in the user's language.
 
 ## 1. Fix the question
 
-Write these before any code, and show them to the user in a few lines:
+Write these before any code and show them to the user in a few lines. Go on without waiting, unless a wrong guess would change what gets built:
 
-- **Question**: one sentence that can be answered. "Try out X" is not a question; "Can X do Y within Z?" is
+- **Question**: one sentence that can be answered. "Try out X" is not a question; "Can X do Y within Z?" and "Which of these layouts?" are
 - **What changes with the answer**: the decision that waits for it. If either answer leads to the same next step, do not build a prototype; say so
-- **How it is judged**: who looks at it, or which number has to be reached. Decide it now, because after seeing a result it is easy to call it good enough
-- **Stop at**: the amount of work after which you stop and report, even without an answer
+- **How it is judged**: who looks at it, which number has to be reached, or what must never happen in how many tries. Decide it now, because after seeing a result it is easy to call it good enough
+- **Stop at**: where you stop and report even without an answer, such as one file, or three approaches tried
 
 If documentation, existing code, or a few lines typed into a shell can answer it, do that instead.
 
@@ -34,12 +34,13 @@ The kind decides what is made real and what is faked. A wrong kind gives an answ
 
 - Read only the file of the kind you picked
 - When two kinds are mixed, split them, and start with the one whose bad answer would stop the project
+- Whether one technology is good enough is Feasibility. Whether parts keep their promise together is Architecture
 - When it is unclear, take the kind that fits what the user would do with the answer, and say which one you took
 - To find out whether anyone needs it at all, code is rarely the cheapest way. Use the `idea-sparring` skill when it is installed, or act the service out by hand first
 
 ## 3. Build it to be thrown away
 
-- Put it in one place away from the product code: a `prototypes/<name>/` folder, or a branch that is not merged. When it has to sit inside the app to be judged, give it a name with `prototype` in it, and keep it out of production builds
+- Put it in one place away from the product code: a `prototypes/<name>/` folder at the root of the repository (or of the working folder when there is none), or a branch that is not merged. When it has to sit inside the app to be judged, give it a name with `prototype` in it, and keep it out of production builds
 - Product code never imports from it
 - One command, or one file to open, starts it
 - Leave out tests, error handling, settings, and abstractions, unless they are the thing being asked about
@@ -61,11 +62,11 @@ When you reach the stopping point without an answer, stop and report what is kno
 Report in this form (translate the labels when the user's language is not Japanese):
 
 - **疑問**: the question
-- **答え**: yes, no, or not known yet, in one sentence
+- **答え**: yes, no, which one, or not known yet, in one sentence. While the user has not judged yet, say that it waits for them, and give your own pick
 - **根拠**: what was seen or measured, and under which conditions
 - **確かめていないこと**: what was faked, and what the prototype cannot tell
 - **次にすること**: go on, change the approach, or drop it
 
-Record it where the decision will be looked for (an Issue, a decision record, the plan) when the user asks or the repository has a place for it. Delete the prototype only after the user agrees.
+Record it where the decision will be looked for (an Issue, a decision record, the plan) when the user asks or the repository has a place for it. Say where it is, and ask whether to delete it. Delete the prototype only after the user agrees.
 
 When the answer is "go on", write the real version anew: a prototype was built without the checks that production code needs. Carry over the decisions, and small pure logic after giving it tests. For a medium or large change, pass the report to `design-handoff`.
