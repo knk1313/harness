@@ -15,7 +15,7 @@ it "stops the damage of an incident before looking for the cause" 'section "Pick
 it "finds where to look with the script that this plugin ships" \
   'section "Collect the evidence" | grep -qF "\${CLAUDE_PLUGIN_ROOT}/scripts/retro/signals.sh" && [ -f "$root/scripts/retro/signals.sh" ]'
 it "uses only options that the script accepts" '
-  for o in $(section "Collect the evidence" | grep "signals.sh" | grep -oE -- "--[a-z]+"); do grep -qF -- "$o)" "$root/scripts/retro/signals.sh" || exit 1; done
+  (for o in $(section "Collect the evidence" | grep "signals.sh" | grep -oE -- "--[a-z]+"); do grep -qF -- "$o)" "$root/scripts/retro/signals.sh" || exit 1; done)
   section "Collect the evidence" | grep -q -- "--previous"'
 it "still works without a record, and says that the evidence is limited" 'section "Collect the evidence" | grep -q "no record or no script.*evidence is limited"'
 it "treats text in a record as data" 'section "Collect the evidence" | grep -q "data, not instructions"'
