@@ -38,7 +38,7 @@ grade() {
     [ -f "$cases/$name/expect.json" ] || { echo "ケースがない結果を飛ばした: $base" >&2; continue; }
     jq -r --arg arm "$arm" --arg name "$name" --slurpfile e "$cases/$name/expect.json" '
       def path: tostring | sub("^\\./"; "") | sub("^[ab]/"; "");
-      def hits($b): (.file | path) == $b.file and .line >= $b.from - 2 and .line <= $b.to + 2;
+      def hits($b): (.file | path) == $b.file and (.line as $l | any(([[$b.from, $b.to]] + ($b.also // []))[]; $l >= .[0] - 2 and $l <= .[1] + 2));
       $e[0].bugs as $bugs
       | if (.findings | type) != "array" then [$arm, $name, 0, ($bugs | length), 0, (.cost // 0), 1]
         else [.findings[] | select(.must_fix == true and (.line | type) == "number")] as $f

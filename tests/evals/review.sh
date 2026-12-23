@@ -25,7 +25,7 @@ group "採点"
 res="$work/res"; mkdir "$res"
 finding() { jq -cn --arg f "$1" --argjson l "$2" --argjson m "$3" '{file:$f,line:$l,must_fix:$m,what:"x"}'; }
 answer() { local n=$1; shift; printf '%s\n' "$@" | jq -s '{findings:., cost:0.5}' > "$res/$n.json"; }
-answer skill.pagination.1 "$(finding ./src/list.ts 5 true)" "$(finding src/list.ts 14 true)" "$(finding src/list.ts 9 false)"
+answer skill.pagination.1 "$(finding ./src/list.ts 5 true)" "$(finding src/list.ts 20 true)" "$(finding src/list.ts 9 false)"
 answer plain.pagination.1 "$(finding src/list.ts 4 false)"
 answer plain.clean-refactor.1 "$(finding src/price.ts 3 true)"
 echo '{"oops":1}' > "$res/plain.cache-key.1.json"
@@ -34,6 +34,10 @@ it "counts a bug as found when a must-fix finding is within two lines of it, and
   '[ "$code" = 0 ] && grep -qx "| skill | 1 | 1 / 1 | 1 | 0.50 | 0 |" <<<"$out"'
 it "does not count a bug that was only mentioned as optional, and counts a missing answer as nothing found" \
   'grep -qx "| plain | 3 | 0 / 2 | 1 | 1.00 | 1 |" <<<"$out"'
+answer other.pagination.1 "$(finding src/list.ts 13 true)"
+it "accepts the other places listed for a bug that can be fixed in either" \
+  'bash "$script" grade "$res" | grep -qx "| other | 1 | 1 / 1 | 0 | 0.50 | 0 |"'
+rm "$res/other.pagination.1.json"
 it "shows each case per method" 'grep -qx "| pagination | 0 / 1、余計 0 | 1 / 1、余計 1 |" <<<"$out"'
 bash "$script" grade "$(tmpdir)" 2>/dev/null; code=$?
 it "exits 2 when there is nothing to grade" '[ "$code" = 2 ]'
