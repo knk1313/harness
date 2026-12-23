@@ -37,11 +37,12 @@ def tilde:
 def ident: if type == "string" and test("^[A-Za-z0-9_.:@/-]{1,100}$") then . else "(不明)" end;
 def program:
   sub("^\\s+"; "")
-  | until(test("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*\\s|cd\\s+[^&;|\n]*(&&|;|\n))") | not;
-      sub("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*|cd\\s+[^&;|\n]*(&&|;|\n))\\s*"; ""))
+  | until(test("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*\\s|cd\\s+(\"[^\"$`\\\\]*\"|\u0027[^\u0027]*\u0027|[^\\s&;|\"\u0027$`\\\\(]+)\\s*(&&|;|\\n))") | not;
+      sub("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*|cd\\s+(\"[^\"$`\\\\]*\"|\u0027[^\u0027]*\u0027|[^\\s&;|\"\u0027$`\\\\(]+)\\s*(&&|;|\\n))\\s*"; ""))
   | [.[0:400] | splits("\\s+")] as $w
   | ($w[0] | sub("^.*/"; "")) as $p
-  | if ($w[0] | test("^[A-Za-z0-9_./-]{1,200}$") | not) or ($p | test("^[A-Za-z0-9_.-]{1,40}$") | not) then "(不明)"
+  | if ($w[0] | test("^[A-Za-z0-9_./-]{1,200}$") | not) or ($p | test("^[A-Za-z0-9_.-]{1,40}$") | not)
+      or ($p | test("^(sk-|gh[pousr]_|github_pat_|xox[a-z]-|AKIA|AIza)")) then "(不明)"
     elif ($p | IN("git", "gh", "npm", "pnpm", "yarn", "bun", "cargo", "go", "docker", "uv"))
       and (($w[1] // "") | test("^[a-z][a-z-]{0,20}$")) then "\($p) \($w[1])"
     else $p end;

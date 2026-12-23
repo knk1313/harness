@@ -153,14 +153,19 @@ it "splits main and sub, and drops the folder of a program" 'row "Bash の内訳
 it "prints only the program, and a subcommand only when it is a plain word, never the arguments" \
   'row "Bash の内訳" "1 0 1 1 git" && ! grep -q SECRET <<<"$out"'
 it "groups a command whose program cannot be read safely as unknown" 'row "Bash の内訳" "2 0 2 4 (不明)"'
+{ ran 'cd "/SECRET; SECRET2 plan" && ls' 1; ran "cd '/SECRET && x' && ls" 1; ran 'cd /a\ SECRET && ls' 1; ran 'sk-ant-api03-SECRET' 1; ran 'ghp_SECRET' 1; } > "$d/s.jsonl"
+all "$d"
+it "reads past a quoted folder with separators in it, and shows neither a folder nor a key typed as a command" \
+  '! grep -q SECRET <<<"$out" && row "Bash の内訳" "2 0 2 2 ls" && row "Bash の内訳" "2 0 2 2 (不明)" && row "Bash の内訳" "1 0 1 1 cd"'
 it "does not mix programs into the list of files" '! section "何度も読まれたファイル" | grep -q "npm"'
 asst b0 q claude-a "$(usage 1 1 1 1)" "$(awk 'BEGIN{print "cat > f <<X"; for(i=0;i<60000;i++) print "word " i}' | jq -Rsc '[{type:"tool_use",id:"c0",name:"Bash",input:{command:.}}]' > "$d/big"; echo '[]')" > "$d/s.jsonl"
 jq -c --slurpfile b "$d/big" '.message.content = $b[0]' "$d/s.jsonl" > "$d/t" && mv "$d/t" "$d/s.jsonl"; rm "$d/big"
 started=$SECONDS; all "$d"
 it "reads a long heredoc in seconds, because only the first words are split" '[ $((SECONDS - started)) -lt 10 ] && row "Bash の内訳" "1 0 1 0 cat"'
-for n in $(seq 1 16); do ran "tool$n" x; done > "$d/s.jsonl"
+for n in $(seq 1 16); do ran "tool$n" "$(printf "%${n}s" x)"; done > "$d/s.jsonl"
 all "$d"
-it "lists at most 15 programs" '[ "$(section "Bash の内訳" | grep -c "tool")" = 15 ]'
+it "lists the 15 programs with the most output, largest first" \
+  '[ "$(section "Bash の内訳" | awk "/tool/{print \$5}" | tr "\n" " ")" = "$(seq 16 -1 2 | sed "s/^/tool/" | tr "\n" " ")" ]'
 
 group "hook などで足された文脈"
 d=$(tmpdir)
