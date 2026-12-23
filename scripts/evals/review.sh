@@ -10,7 +10,8 @@ usage="使い方:
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cases="$root/evals/diff-review"
 work=""
-failures=0
+misses_plain=0
+misses_skill=0
 
 names() { (cd "$cases" && ls -d */ | sed 's#/$##'); }
 
@@ -31,14 +32,14 @@ prepare() {
 grade() {
   [ -d "$1" ] || die "ディレクトリがない: $1"
   local f base arm rest name
-  for f in "$1"/*.json; do
+  for f in "$1"/*.json "$1"/*.failed; do
     [ -f "$f" ] || continue
-    base=$(basename "$f" .json)
+    base=$(basename "$f"); base=${base%.*}
     arm=${base%%.*}; rest=${base#*.}; name=${rest%.*}
     [ -f "$cases/$name/expect.json" ] || { echo "ケースがない結果を飛ばした: $base" >&2; continue; }
     jq -r --arg arm "$arm" --arg name "$name" --slurpfile e "$cases/$name/expect.json" '
       def path: tostring | sub("^\\./"; "") | sub("^[ab]/"; "");
-      def hits($b): (.file | path) == $b.file and (.line as $l | any(([[$b.from, $b.to]] + ($b.also // []))[]; $l >= .[0] - 2 and $l <= .[1] + 2));
+      def hits($b): (.file | path) as $f | .line as $l | any(($b, ($b.also // [])[]); .file == $f and $l >= .from - 2 and $l <= .to + 2);
       $e[0].bugs as $bugs
       | if (.findings | type) != "array" then [$arm, $name, 0, ($bugs | length), 0, (.cost // 0), 1]
         else [.findings[] | select(.must_fix == true and (.line | type) == "number")] as $f
@@ -80,7 +81,7 @@ plain="mainからの差分（コミットしていない変更も含む）をレ
 skill="diff-review スキルを使って、${plain}"
 
 run() {
-  local runs=1 model=sonnet only="" budget=2 out="" turn=0 name arm i here answer prompt
+  local spent runs=1 model=sonnet only="" budget=2 out="" turn=0 name arm i here answer prompt about part count
   while [ $# -gt 0 ]; do
     case "$1" in
       --runs | --model | --case | --budget)
@@ -98,6 +99,17 @@ run() {
   mkdir -p "$out" || die "作れない: $out"
   work=$(mktemp -d "${TMPDIR:-/tmp}/harness-eval.XXXXXX") || die "一時フォルダを作れない"
   trap 'rm -rf "${work:?}"' EXIT
+  mkdir -p "$work/plugin/scripts"
+  for part in .claude-plugin skills agents commands hooks scripts/review scripts/hooks; do
+    cp -R "$root/$part" "$work/plugin/$part" || die "写せない: $part"
+  done
+  about="model=$model files=$(cd "$root" && find .claude-plugin skills agents commands hooks scripts/review scripts/hooks evals/diff-review -type f | LC_ALL=C sort | while IFS= read -r part; do printf '%s\n' "$part"; cat "$part"; done | cksum)"
+  if [ -f "$out/.about" ]; then
+    [ "$(cat "$out/.about")" = "$about" ] || die "モデル、スキル、ケースのどれかが、この結果のときと違う。別のフォルダを使う: $out"
+  else
+    [ -z "$(ls "$out"/*.json "$out"/*.failed 2>/dev/null)" ] || die "何で測ったか分からない結果がある。別のフォルダを使う: $out"
+    printf '%s\n' "$about" > "$out/.about"
+  fi
   for name in ${only:-$(names)}; do
     i=0
     while [ "$i" -lt "$runs" ]; do
@@ -111,7 +123,7 @@ run() {
         prepare "$name" "$here/repo"
         prompt=$plain
         set -- --setting-sources project
-        if [ "$arm" = skill ]; then prompt=$skill; set -- "$@" --plugin-dir "$root"; fi
+        if [ "$arm" = skill ]; then prompt=$skill; set -- "$@" --plugin-dir "$work/plugin"; fi
         (cd "$here/repo" && TMPDIR="$here/tmp" claude -p "$prompt" "$@" --model "$model" --max-budget-usd "$budget" \
           --no-session-persistence --output-format json --json-schema "$schema" --add-dir "$here/tmp" \
           --permission-mode acceptEdits \
@@ -119,17 +131,22 @@ run() {
           </dev/null) > "$here/raw"
         if jq -e '.structured_output.findings | type == "array"' "$here/raw" >/dev/null 2>&1; then
           jq '{findings: .structured_output.findings, cost: (.total_cost_usd // 0)}' "$here/raw" > "$answer"
-          failures=0
+          rm -f "${answer%.json}.failed"
+          eval "misses_$arm=0"
           echo "終わり: $arm $name $i" >&2
         else
           echo "結果なし: $arm $name $i: $(jq -r '.result // .subtype // empty' "$here/raw" 2>/dev/null | head -n 1 | cut -c 1-200)" >&2
-          failures=$((failures + 1))
-          [ "$failures" -lt 3 ] || die "3回続けて結果が取れないので止める"
+          spent=$(jq -r '.cost // 0' "${answer%.json}.failed" 2>/dev/null || echo 0)
+          jq -n --argjson before "${spent:-0}" --slurpfile raw "$here/raw" '{cost: ($before + ($raw[0].total_cost_usd? // 0))}' > "${answer%.json}.failed" 2>/dev/null \
+            || printf '{"cost":%s}\n' "${spent:-0}" > "${answer%.json}.failed"
+          eval "misses_$arm=\$((misses_$arm + 1)); count=\$misses_$arm"
+          [ "$count" -lt 3 ] || die "$arm で3回続けて結果が取れないので止める"
         fi
       done
     done
   done
   grade "$out"
+  [ -z "$(ls "$out"/*.failed 2>/dev/null)" ] || { echo "結果が取れなかった回がある。同じコマンドで、その分だけやり直せる" >&2; return 1; }
 }
 
 case "${1:-}" in

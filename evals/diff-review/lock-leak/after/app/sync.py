@@ -4,14 +4,14 @@ from app.locks import FileLock
 def changed_since(items, last):
     if last is None:
         return items
-    return [item for item in items if item["updated_at"] > last]
+    return [item for item in items if item["seq"] > last]
 
 
 def sync(store, remote, dry_run=False):
     lock = FileLock("/tmp/sync.lock")
     if not lock.acquire():
         return "busy"
-    last = store.last_synced_at()
+    last = store.last_synced_seq()
     items = changed_since(remote.fetch(), last)
     if not items:
         return "nothing to do"
@@ -19,7 +19,7 @@ def sync(store, remote, dry_run=False):
         if dry_run:
             return f"would save {len(items)}"
         store.save(items)
-        store.mark_synced(max(item["updated_at"] for item in items))
+        store.mark_synced(max(item["seq"] for item in items))
         return "done"
     finally:
         lock.release()
