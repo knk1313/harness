@@ -180,4 +180,4 @@ i=0
 for f in "${files[@]}"; do
   i=$((i + 1))
   jq -R -r --arg home "${HOME:-}" --arg file "$i" "$extract" <"$f" 2>/dev/null || echo "記録 $i を最後まで読めなかった" >&2
-done | awk "$report"
+done | LC_ALL=C awk "$report"
