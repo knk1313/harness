@@ -42,6 +42,7 @@ Claude reads these on its own when a request matches.
 
 | Skill | What it does |
 | --- | --- |
+| [idea-sparring](skills/idea-sparring/SKILL.md) | Talks a rough idea through before design and writes a one-page concept note. Not making it is a valid result |
 | [diff-review](skills/diff-review/SKILL.md) | Reviews a diff with fixed lenses. `/harness:review` reads it too |
 | [design-handoff](skills/design-handoff/SKILL.md) | Designs with a higher-tier model, writes a plan file, and hands the implementation to [implementer](agents/implementer.md) |
 | [create-pr](skills/create-pr/SKILL.md) | Creates or updates a PR following the repository procedures and PR template |
