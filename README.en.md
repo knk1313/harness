@@ -65,9 +65,9 @@ bash scripts/usage/report.sh [--days N] [record directory]
 ```
 
 - Defaults to the last 7 days and `~/.claude/projects`. Needs bash and jq
-- Shows tokens by model, project, and day, calls by tool, files read again and again, and context added by hooks and the like, split into the main session (main) and subagents (sub). The output is in Japanese
+- Shows tokens by model, project, and day, calls by tool, the amount of output per Bash program, files read again and again, and context added by hooks and the like, split into the main session (main) and subagents (sub). The output is in Japanese
 - `edits` is the number of editing tool calls (Edit, Write, and so on) that model made
-- It prints no message text or commands. It does print file and directory paths, so check them before sharing
+- It prints no message text or command arguments. For Bash it prints only the program (such as `npm test`), and counts a chain under its first command. It does print file and directory paths, so check them before sharing
 - The record format is not officially guaranteed, so a Claude Code update can leave numbers out
 
 ## Layout

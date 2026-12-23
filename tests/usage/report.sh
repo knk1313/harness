@@ -130,6 +130,34 @@ for n in 1 2; do asst "m$n" q claude-a "$(usage 1 1 1 1)" "$(call "t$n" Read '{"
 all "$d"
 it "replaces the encoded home only where a whole name ends, not inside a longer name" 'row "何度も読まれたファイル" "2 0 2 /w/x-Users-someonelse/f"'
 
+group "Bash の内訳"
+d=$(tmpdir)
+i=0
+ran() {
+  i=$((i + 1))
+  asst "b$i" q claude-a "$(usage 1 1 1 1)" "$(call "c$i" Bash "$(line --arg c "$1" '{command:$c}')")" 2026-12-20T03:00:00Z "${3:-false}"
+  result "c$i" "$(line --arg t "$2" '$t')"
+}
+{
+  ran "npm test -- --token SECRET" 12345
+  ran "cd /SECRET/dir && CI=1 npm test" 123
+  ran "/usr/bin/git diff SECRET" 1234567890 true
+  ran "./scripts/run.sh SECRET" 1
+  ran 'KEY="SECRET value" deploy' 12
+  ran '$(cat SECRET)' 12
+  ran "git --git-dir=SECRET status" 1
+} > "$d/s.jsonl"
+all "$d"
+it "adds up Bash results per program, so it shows which output is worth shrinking" 'row "Bash の内訳" "2 0 2 8 npm test"'
+it "splits main and sub, and drops the folder of a program" 'row "Bash の内訳" "0 1 1 10 git diff" && row "Bash の内訳" "1 0 1 1 run.sh"'
+it "prints only the program, and a subcommand only when it is a plain word, never the arguments" \
+  'row "Bash の内訳" "1 0 1 1 git" && ! grep -q SECRET <<<"$out"'
+it "groups a command whose program cannot be read safely as unknown" 'row "Bash の内訳" "2 0 2 4 (不明)"'
+it "does not mix programs into the list of files" '! section "何度も読まれたファイル" | grep -q "npm"'
+for n in $(seq 1 16); do ran "tool$n" x; done > "$d/s.jsonl"
+all "$d"
+it "lists at most 15 programs" '[ "$(section "Bash の内訳" | grep -c "tool")" = 15 ]'
+
 group "hook などで足された文脈"
 d=$(tmpdir)
 asst m1 q1 claude-a "$(usage 1 1 1 1)" > "$d/s.jsonl"
@@ -160,7 +188,7 @@ d=$(tmpdir)
   hook h1 '{"type":"hook_additional_context","hookName":"SessionStart","content":["SECRET-HOOK"]}'
 } > "$d/s.jsonl"
 all "$d"
-it "never prints message text, commands, search patterns, tool results, hook output, or a tool name that is not a plain identifier" \
+it "never prints message text, command arguments, search patterns, tool results, hook output, or a tool name that is not a plain identifier" \
   '[ "$code" = 0 ] && ! grep -q SECRET <<<"$out" && ! grep -q SECRET "$tmp/err"'
 
 group "壊れた行と知らない形"
