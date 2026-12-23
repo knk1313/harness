@@ -4,12 +4,13 @@ script="$root/scripts/retro/signals.sh"
 work=$(tmpdir)
 export HOME="$work/home"
 mkdir -p "$HOME"
+none='{}'
 work=$(cd "$work" && pwd -P)
 
 call() { jq -cn --arg id "$1" --arg name "$2" --argjson input "$3" '{type:"assistant",message:{content:[{type:"tool_use",id:$id,name:$name,input:$input}]}}'; }
 fail() { jq -cn --arg id "$1" --arg text "$2" '{type:"user",message:{content:[{type:"tool_result",tool_use_id:$id,is_error:true,content:$text}]}}'; }
 pass() { jq -cn --arg id "$1" '{type:"user",message:{content:[{type:"tool_result",tool_use_id:$id,content:"SECRETBODY"}]}}'; }
-say() { jq -cn --arg text "$1" --argjson more "${2:-{\}}" '{type:"user",message:{content:$text}} + $more'; }
+say() { jq -cn --arg text "$1" --argjson more "${2:-$none}" '{type:"user",message:{content:$text}} + $more'; }
 bash_() { call "$1" Bash "$(jq -cn --arg c "$2" '{command:$c}')"; }
 run() { out=$(bash "$script" "$@" 2>"$work/err"); code=$?; }
 has() { grep -qF -- "$1" <<<"$out"; }
@@ -85,7 +86,7 @@ Command timed out after 2m 0s" 時間切れ && kindof "Command timed out after 2
 it "names a stop by a hook" 'kindof "PreToolUse:Bash hook error: [guard.sh]: no" hookが止めた'
 
 group "人の発言の見分け方"
-blocks() { jq -cn --argjson c "$1" --argjson more "${2:-{\}}" '{type:"user",message:{content:$c}} + $more'; }
+blocks() { jq -cn --argjson c "$1" --argjson more "${2:-$none}" '{type:"user",message:{content:$c}} + $more'; }
 {
   blocks '[{"type":"text","text":"<system-reminder>x</system-reminder>"},{"type":"text","text":"no, not that"}]'
   say "<command-name>/x</command-name><command-args>redo it</command-args>"
