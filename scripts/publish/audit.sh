@@ -8,6 +8,7 @@ cd "$REPO_DIR" || { echo "ディレクトリがない: $REPO_DIR" >&2; exit 2; }
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "git リポジトリではない: $REPO_DIR" >&2; exit 2; }
 
 git() { command git -c core.quotePath=false "$@"; }
+tracked() { git ls-files -z | tr '\0' '\n'; }
 ok()  { echo "- [x] OK $1"; }
 ng()  { echo "- [ ] NG $1"; }
 na()  { echo "- [ ] -- $1"; }
@@ -17,12 +18,12 @@ echo "# 公開前の点検: $(basename "$(git rev-parse --show-toplevel)")"
 echo
 
 echo "## 1. 公開してはいけないもの"
-work=$(git ls-files | grep -iE '(^|/)(PROGRESS|TODO|NOTES?|MEMO|WIP|scratch|作業|メモ)[^/]*\.(md|txt)$' || true)
+work=$(tracked | grep -iE '(^|/)(PROGRESS|TODO|NOTES?|MEMO|WIP|scratch|作業|メモ)[^/]*\.(md|txt)$' || true)
 [ -z "$work" ] && ok "作業用の文書は追跡されていない" || ng "作業用らしい文書が追跡されている: $(echo $work)"
-envf=$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '\.env\.(example|sample|template)$' || true)
+envf=$(tracked | grep -E '(^|/)\.env($|\.)' | grep -vE '\.env\.(example|sample|template)$' || true)
 [ -z "$envf" ] && ok ".env は追跡されていない" || ng ".env が追跡されている: $envf"
 has .gitignore && ok ".gitignore がある" || ng ".gitignore がない"
-if git ls-files | grep -qE '(^|/)\.env\.example$'; then ok ".env.example がある"
+if tracked | grep -qE '(^|/)\.env\.example$'; then ok ".env.example がある"
 elif git grep -qE 'os\.environ|process\.env|getenv' -- ':!*.lock' ':!*.md' ':!*.sh' 2>/dev/null; then na "環境変数を読むコードがある。設定が要るなら .env.example を置く"
 else na ".env.example（環境変数を使わないなら不要）"; fi
 big=$(git ls-files -z | xargs -0 du -k 2>/dev/null | awk -F'\t' '$1>5120{print $2" ("$1"KB)"}' | head -5)

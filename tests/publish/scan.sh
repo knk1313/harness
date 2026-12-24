@@ -40,6 +40,32 @@ group "大きいファイル"
 head -c 6000000 /dev/zero > "big file.bin"; git add -A
 out=$(bash "$audit" "$repo" 2>/dev/null)
 it "the audit shows the whole name of a large file with a space in it" 'grep -q "大きいファイル: big file.bin (" <<<"$out"'
+
+group "見落としやすい名前と書き方"
+odd="$work/odd"
+mkdir -p "$odd/q\"d" && cd "$odd" && git init -q .
+echo "A=1" > "q\"d/.env"; echo x > 'a"b.pem'; echo "A=1" > .env
+git add -A && git commit -qm add
+out=$(bash "$audit" "$odd" 2>/dev/null)
+it "the audit finds a tracked .env inside a folder whose name git would quote" 'grep -qF "q\"d/.env" <<<"$out"'
+git mv .env .env.example && git rm -q 'a"b.pem' && git commit -qm change
+out=$(bash "$scan" "$odd" 2>/dev/null)
+it "the scan finds a deleted key file whose name git would quote" 'section "消したが" | grep -qxF "a\"b.pem"'
+it "the scan finds a .env that was renamed to .env.example, because its contents stay in the history" 'section "消したが" | grep -qx ".env"'
+printf '%s\n' 'password: hunter2hunter2' 'export API_KEY=abcdef1234567890zz' '  db_password: correct-horse-9 # x' > conf.yml
+printf '%s\n' 'token: string' 'const token = getToken()' '  secret: config.secret,' 'API_KEY=$API_KEY' 'password: ${{ secrets.PASSWORD }}' 'PASSWORD=' > code.txt
+git add -A && git commit -qm conf
+out=$(bash "$scan" "$odd" 2>/dev/null)
+it "the scan finds a secret written without quotes, as in YAML and env files" \
+  '[ "$(section "鍵・トークンらしい文字列（現在" | grep -c "^conf.yml:")" = 3 ]'
+it "the scan does not take a type, a call, a reference to a variable, or an empty value for a secret" \
+  '! section "鍵・トークンらしい文字列（現在" | grep -q "^code.txt:"'
+git rm -q conf.yml && git commit -qm gone
+out=$(bash "$scan" "$odd" 2>/dev/null)
+it "the scan still finds an unquoted secret in the history after the file is gone" \
+  'section "鍵・トークンらしい文字列（履歴" | grep -q "hunter2hunter2"'
+it "the scan says that gitleaks did not run when it is not installed" \
+  'command -v gitleaks >/dev/null 2>&1 || grep -q "gitleaks がない" <<<"$out"'
 cd "$root"
 
 finish
