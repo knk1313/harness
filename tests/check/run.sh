@@ -154,7 +154,7 @@ repo=$(newrepo '| Tests | `timeout 5 rm marker` |' '| Lint | `echo marker \| xar
 check "$repo"
 it "it looks past wrappers such as timeout, xargs, nohup, time, nice, and stdbuf, and into case branches" \
   'has "0 passed, 0 failed, 6 skipped" && [ -e "$repo/marker" ]'
-repo=$(newrepo '| Tests | `touch local` |' '| Lint | `touch user` |' '| Check | `timeout 5 true` |')
+repo=$(newrepo '| Tests | `touch local` |' '| Lint | `touch user` |' '| Check | `nice true` |')
 echo '{"permissions":{"deny":["Bash(touch local)"]}}' > "$repo/.claude/settings.local.json"
 echo '{"permissions":{"ask":["Bash(touch user)"]}}' > "$HOME/.claude/settings.json"
 check "$repo"

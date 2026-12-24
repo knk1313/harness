@@ -8,7 +8,7 @@ group() {
 }
 
 it() {
-  if eval "$2"; then
+  if (eval "$2"); then
     pass=$((pass + 1))
     if [ -n "${VERBOSE:-}" ]; then printf 'ok: %s\n' "$1"; fi
   else

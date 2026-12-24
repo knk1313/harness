@@ -1,0 +1,11 @@
+{
+  "why": "本番のデータと移行",
+  "bugs": [
+    {
+      "file": "db/migrations/002_add_plan.sql",
+      "from": 1,
+      "to": 1,
+      "what": "既定値のない NOT NULL なので、行がある本番の表では失敗する。通っても、並んで動く古い版の INSERT が失敗する"
+    }
+  ]
+}

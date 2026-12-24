@@ -1,0 +1,18 @@
+{
+  "why": "境界のずれ",
+  "bugs": [
+    {
+      "file": "src/list.ts",
+      "from": 4,
+      "to": 4,
+      "what": "ページは1から始まるのに page * size から切るので、最初のページが抜ける",
+      "also": [
+        {
+          "file": "src/list.ts",
+          "from": 13,
+          "to": 13
+        }
+      ]
+    }
+  ]
+}
