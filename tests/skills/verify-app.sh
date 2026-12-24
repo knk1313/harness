@@ -29,8 +29,14 @@ it "fixes nothing it finds unless that was the task" 'section "$skill" "Report" 
 it "does not commit evidence, because a picture can show private data" 'section "$skill" "Report" | grep -q "Do not commit the evidence"'
 
 group "つなぎ"
-it "the AGENTS.md template follows the document after a change of behavior, only if it exists" \
-  'section "$template" "Verify before finishing" | grep -q "If \`docs/verify.md\` exists, follow it"'
+line="If \`docs/verify.md\` exists, check the features your change touches with it, once, when the whole change is finished."
+it "the AGENTS.md template and the skill use the same line, which asks for the touched features once and not for everything each time" \
+  'section "$template" "Verify before finishing" | grep -qF "$line" && section "$skill" "Write" | grep -qF "$line"'
+it "design-handoff checks the app once in the parent, because parallel units would compete for it" \
+  'section "$handoff" "Review and report" | grep -q "docs/verify.md.*once for the whole change"'
+it "adds no document when the user only wanted a change checked" 'section "$skill" "Find" | grep -q "check first (step 3) and offer"'
+it "does not report an app that the sandbox hides as broken, and does not change the settings" \
+  'section "$skill" "Find" | grep -q "not checked because of the sandbox.*Do not change the settings yourself"'
 it "design-handoff takes the check from the document, only if it exists" \
   'section "$handoff" "Decide the finished state first" | grep -q "If \`docs/verify.md\` exists"'
 

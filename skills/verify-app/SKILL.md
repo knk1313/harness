@@ -15,7 +15,7 @@ Look for `docs/verify.md`, then for anything else that does the job: end-to-end 
 
 - **Use what is there first.** When an existing test already drives the changed feature, run it, and go on by hand only for what it does not cover
 - When another document already explains how to run and check the app, follow it and add what is missing there; do not write `docs/verify.md` beside it
-- When there is nothing, write the steps (step 2), then check the change with them (step 3)
+- When there is nothing and the user asked for the procedure, write it (step 2), then check with it (step 3). When the user only wants a change checked, or another skill called this one, check first (step 3) and offer in the report to save the steps that worked
 
 Find the answers in the repository: which surface the user touches, how it starts, how it can be operated by a program, what can be recorded, and whether a second copy can run next to the one the user has open. Ask only for what cannot be found, such as a test account.
 
@@ -28,6 +28,8 @@ Pick the simplest way to operate it that the project already has:
 | API, service | Real requests to a local instance |
 | Desktop, mobile | The test hook or debug port of the app, a simulator, or the computer-use tool when there is one |
 | Library | A small program that uses it as a caller would |
+
+A sandbox can cut a command off from the app that another command started. Start, operate, and stop the app inside one command or script then. When the app still cannot be reached, compare with a request from inside the same command before blaming the app; report it as not checked because of the sandbox, and name the setting the user could change (`sandbox.network.allowLocalBinding` on macOS, `sandbox.excludedCommands` elsewhere). Do not change the settings yourself.
 
 ## 2. Write the steps when there are none
 
@@ -69,7 +71,7 @@ Write `docs/verify.md` for an agent that has never seen the app. In Japanese, us
 
 Run the whole document once, from start to clean-up, with one feature. Fix what fails. Steps that were never run are a draft; say so if some of them could not be run here.
 
-If `AGENTS.md` does not mention the document, show the user this line for its section on checking, in the language of that file, and add it after a yes: "If `docs/verify.md` exists, follow it after a change that alters behavior."
+If `AGENTS.md` does not mention the document, show the user this line for its section on checking, in the language of that file, and add it after a yes: "If `docs/verify.md` exists, check the features your change touches with it, once, when the whole change is finished."
 
 ## 3. Check the change
 

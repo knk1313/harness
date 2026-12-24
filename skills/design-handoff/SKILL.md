@@ -140,7 +140,7 @@ When the plan is ready, show the user the main points in three to five lines. If
 ## 10. Review and report
 
 - Use `git diff` to check that the change follows the plan and touches nothing outside the unit
-- Run the check commands
+- Run the check commands. When `docs/verify.md` exists, check the running app yourself here, once for the whole change; units that run in parallel would compete for the same app
 - If something needs fixing, add it to the plan file and hand the fix to implementer. You may fix only an obvious problem of a few lines yourself
 - Report briefly what now works, what remains, and what the user has to decide. Make commits and PRs only when the user asks
 
