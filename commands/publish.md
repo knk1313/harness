@@ -60,7 +60,7 @@ Ask the user whether to publish it as open source (others use it, and Issues and
 | `SECURITY.md` | `SECURITY.md` | Intended use (local only, or exposed to a network), what is in and out of scope, owner/repo |
 | `CONTRIBUTING.md` | `CONTRIBUTING.md` | Turn `{{CHECK_COMMANDS}}` into the check commands. If there is a screen, add the screenshot rule. If AGENTS.md exists, add at its top 「人間向けの一般規約は[CONTRIBUTING.md](CONTRIBUTING.md)を参照。」 |
 
-If `package.json` exists, match `name` to the repository name and add `description` and `repository`. For open source, add `license` too.
+If `package.json` exists, match `name` to the repository name (keep an npm scope such as `@owner/`) and add `description` and `repository`. For open source, add `license` too.
 
 ## 4. Finishing and proofreading the README
 
