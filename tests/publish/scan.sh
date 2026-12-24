@@ -52,18 +52,23 @@ git mv .env .env.example && git rm -q 'a"b.pem' && git commit -qm change
 out=$(bash "$scan" "$odd" 2>/dev/null)
 it "the scan finds a deleted key file whose name git would quote" 'section "消したが" | grep -qxF "a\"b.pem"'
 it "the scan finds a .env that was renamed to .env.example, because its contents stay in the history" 'section "消したが" | grep -qx ".env"'
-printf '%s\n' 'password: hunter2hunter2' 'export API_KEY=abcdef1234567890zz' '  db_password: correct-horse-9 # x' > conf.yml
-printf '%s\n' 'token: string' 'const token = getToken()' '  secret: config.secret,' 'API_KEY=$API_KEY' 'password: ${{ secrets.PASSWORD }}' 'PASSWORD=' > code.txt
+printf '%s\n' 'password: hunter2hunter2' 'export API_KEY=abcdef1234567890zz' '  db_password: correct-horse-9 # x' '  - DB_PASSWORD=hunter3hunter3' 'ENV API_KEY=abcdef1234567890' 'aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY' > conf.yml
+printf '%s\n' 'token: string' 'const token = getToken()' '  secret: config.secret,' 'API_KEY=$API_KEY' 'password: ${{ secrets.PASSWORD }}' 'PASSWORD=' 'token = settings.token_value' > code.txt
 git add -A && git commit -qm conf
 out=$(bash "$scan" "$odd" 2>/dev/null)
-it "the scan finds a secret written without quotes, as in YAML and env files" \
-  '[ "$(section "鍵・トークンらしい文字列（現在" | grep -c "^conf.yml:")" = 3 ]'
+it "the scan finds a secret written without quotes, as in YAML, env, compose, Dockerfile, and AWS files" \
+  '[ "$(section "引用符のない秘密らしい値（現在" | grep -c "^conf.yml:")" = 6 ]'
 it "the scan does not take a type, a call, a reference to a variable, or an empty value for a secret" \
-  '! section "鍵・トークンらしい文字列（現在" | grep -q "^code.txt:"'
+  '! section "引用符のない秘密らしい値（現在" | grep -q "^code.txt:"'
 git rm -q conf.yml && git commit -qm gone
 out=$(bash "$scan" "$odd" 2>/dev/null)
 it "the scan still finds an unquoted secret in the history after the file is gone" \
-  'section "鍵・トークンらしい文字列（履歴" | grep -q "hunter2hunter2"'
+  'section "引用符のない秘密らしい値（履歴" | grep -q "hunter2hunter2"'
+for i in $(seq 1 30); do echo "token=settings.api_token"; done > a.py; key 7 > z.txt
+git add -A && git commit -qm noise
+out=$(bash "$scan" "$odd" 2>/dev/null)
+it "many unquoted candidates do not push a real key out of the list, because each kind has its own limit" \
+  'section "鍵・トークンらしい文字列（現在" | grep -q "^z.txt:1:" && section "引用符のない秘密らしい値（現在" | grep -q "ほか"'
 it "the scan says that gitleaks did not run when it is not installed" \
   'command -v gitleaks >/dev/null 2>&1 || grep -q "gitleaks がない" <<<"$out"'
 cd "$root"

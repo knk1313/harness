@@ -20,12 +20,22 @@ else
   echo
 fi
 
-KEYS='(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|sk-(ant-|proj-)?[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(api[_-]?key|secret|token|password|passwd)["'\'' ]*[:=] *["'\''][^"'\'' ]{8,}|^[+[:space:]]*(export +)?[A-Za-z0-9_.-]*(api[_-]?key|secret|token|password|passwd)[A-Za-z0-9_-]*(=|: +)[^][:space:]"'\''$<>(){},;[]{8,}[[:space:]]*(#.*)?$)'
+KEYS='(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|sk-(ant-|proj-)?[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(api[_-]?key|secret|token|password|passwd)["'\'' ]*[:=] *["'\''][^"'\'' ]{8,})'
+V='[^][:space:]"'\''$<>(){},;[]'
+NAME='^[+[:space:]]*(- +|(export|ENV|ARG) +)?[A-Za-z0-9_.-]*(api[_-]?key|secret|token|password|passwd)[A-Za-z0-9_-]*'
+BARE="$NAME((=|: +)$V{8,}| +=[[:space:]]*$V{4,}[0-9]$V{3,})[[:space:]]*(#.*)?\$"
+past() { git log -p --all -G"$1" --pretty=format:'commit %h %s' -i 2>/dev/null | grep -E "^commit |^\+.*" | grep -iE "^commit |$1" | grep -B1 -E '^\+' | lim 30 || true; }
 echo "## 鍵・トークンらしい文字列（現在のファイル）"
 git grep -nIiE "$KEYS" -- "${EXCL[@]}" | lim 20 || true
 echo
 echo "## 鍵・トークンらしい文字列（履歴。現在のファイルと重なるものも出る）"
-git log -p --all -G"$KEYS" --pretty=format:'commit %h %s' -i 2>/dev/null | grep -E "^commit |^\+.*" | grep -iE "^commit |$KEYS" | grep -B1 -E '^\+' | lim 30 || true
+past "$KEYS"
+echo
+echo "## 引用符のない秘密らしい値（現在のファイル。変数や型の名前の誤検出が混ざる）"
+git grep -nIiE "$BARE" -- "${EXCL[@]}" | lim 20 || true
+echo
+echo "## 引用符のない秘密らしい値（履歴）"
+past "$BARE"
 echo
 echo "## 消したが履歴に残るファイル（.env・鍵・作業用の文書など）"
 git log --all --no-renames --diff-filter=D -z --name-only --pretty=format: | tr '\0' '\n' | sort -u | grep -iE '\.env$|\.env\.|\.pem$|\.key$|id_rsa|credentials|secret|PROGRESS|TODO|memo|メモ|作業|\.sqlite|\.db$' | grep -vE '\.env\.(example|sample)$' | lim 30 || true
