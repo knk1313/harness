@@ -46,6 +46,7 @@ Claude reads these on its own when a request matches.
 | [diff-review](skills/diff-review/SKILL.md) | Reviews a diff with fixed lenses. `/harness:review` reads it too |
 | [prototype](skills/prototype/SKILL.md) | Builds a throwaway prototype that answers one question. How it is built and judged depends on the kind: look, feel, logic, feasibility, or architecture |
 | [design-handoff](skills/design-handoff/SKILL.md) | Designs with a higher-tier model, writes a plan file, and hands the implementation to [implementer](agents/implementer.md) |
+| [bug-fix](skills/bug-fix/SKILL.md) | Reproduces a bug, narrows the cause with evidence, makes the smallest fix, and confirms it with the same steps. Never calls an unreproduced bug fixed |
 | [product-doc](skills/product-doc/SKILL.md) | Turns research and a few questions into `docs/PRODUCT.md`, the principles of the product. Review and design read it when it exists |
 | [create-pr](skills/create-pr/SKILL.md) | Creates or updates a PR following the repository procedures and PR template |
 | [session-retro](skills/session-retro/SKILL.md) | Reads the record of finished work and proposes fixes to the environment where it got stuck. Applies only the ones you pick |
