@@ -14,11 +14,11 @@ Reply in the user's language.
 Write these in a few lines and show them. Put everything you need to ask in one message, now. When the user has already left, take the reading that is easiest to undo, and write it down as an assumption.
 
 - **Done**: a condition that a command or a look can confirm, such as "all checks pass and the three screens open". "Improve it" is not one; turn it into one
-- **Scope**: what may be changed, and what may not. Whether to commit, push, or open a PR, only as far as the user said
+- **Scope**: what may be changed, and what may not. Whether to commit, push, or open a PR, only as far as the user said. A request to get CI passing covers commits and pushes to that working branch, but not a new PR, a merge, or a force push
 - **Give up**: what ends the run without being done, such as a time or the same obstacle three times
 - **Budget**: how much to spend. When the user watches a usage limit, keep subagents few and leave implementation to a lighter model
 
-Before starting, look for the first permission prompt that would stop the run: go through the commands the work needs and compare them with the settings. Tell the user which ones will ask, and let them decide. Do not change the permission settings yourself.
+Before starting, look for the first permission prompt that would stop the run. In Manual mode, file edits and every command that no rule names will ask, so tell the user to start again with `claude --permission-mode auto`, never with `bypassPermissions`. Then compare the commands the work needs with the `ask` and `deny` rules, and tell the user which ones will stop. Do not change the permission settings yourself. Create the log (step 3) now, so that a prompt for it appears while the user is there.
 
 For medium or large work, make the plan with `design-handoff` first, and use its finished state as Done.
 
@@ -40,7 +40,7 @@ While waiting for something such as CI, wait for its event or check at a sensibl
 
 ## 3. Log the decisions
 
-If the repository already keeps a log (`LOG.md`, a decision record), follow its form and place. Otherwise write `.claude/runs/<date>-<short name>.md`, in the user's language. In Japanese:
+If the repository already keeps a log (`LOG.md`, a decision record), follow its form and place. Otherwise write `.runs/<date>-<short name>.md` (not under `.claude/`, where writing can ask for permission), in the user's language. In Japanese:
 
 ```markdown
 # <作業の名前>

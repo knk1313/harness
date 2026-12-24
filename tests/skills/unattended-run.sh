@@ -14,7 +14,11 @@ it "asks everything it needs while the user is still there" 'section "$skill" "S
 it "checks before starting that the run will not stop at the first permission prompt" 'section "$skill" "Settle" | grep -q "permission prompt"'
 it "never loosens the condition for being done" 'section "$skill" "Work" | grep -q "Never loosen"'
 it "leaves an obstacle after three tries, because trying on uses up the quota" 'section "$skill" "Work" | grep -q "three tries"'
-it "works on a branch, and commits only when the request covers it" 'section "$skill" "Work" | grep -q "on a branch"'
+it "works on a branch, and commits only when the request covers it" 'section "$skill" "Work" | grep -q "on a branch" && section "$skill" "Settle" | grep -q "only as far as the user said"'
+it "a request to get CI passing covers pushing to the working branch, because CI cannot pass otherwise, and nothing beyond that" \
+  'section "$skill" "Settle" | grep -q "get CI passing covers commits and pushes to that working branch, but not a new PR, a merge, or a force push"'
+it "writes the log where no permission is asked, and creates it before the user leaves" \
+  'section "$skill" "Log" | grep -q "\.runs/.*not under" && section "$skill" "Settle" | grep -q "Create the log"'
 it "decides what can be undone, and leaves what cannot be undone or is a matter of taste" \
   'section "$skill" "Work" | grep -q "can be undone" && section "$skill" "Work" | grep -q "taste"'
 it "does not go around a permission that was denied" 'section "$skill" "Work" | grep -q "Do not look for another way around"'
