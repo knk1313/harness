@@ -77,6 +77,13 @@ it "keeps the pieces of an escaped or array assignment, and a second word that i
 it "reads past a quoted folder with separators in it, and shows neither the folder nor a key typed as a command" \
   '! has SECRET && row "1\tそのほか\tBash\tmake\t1:3" && row "1\tそのほか\tBash\t(不明)\t1:4"'
 
+: > "$log"
+for k in glpat-SECRETabc hf_SECRETabc npm_SECRETabc sk_live_SECRETabc ASIASECRET eyJSECRET.abc aSECRETb4c5d6e7f8g9 "git mysecretword"; do bash_ k1 "$k" >> "$log"; fail k1 x >> "$log"; done; run "$log"
+it "hides a word shaped like a key and a word after git that is not a known subcommand" '[ "$code" = 0 ] && ! has SECRET && ! has mysecretword'
+it "decides what is safe to print in the same way as the usage report" '
+  part() { awk "/^def program:/{f=1} f{print} f&&/end;\$/{exit}" "$1"; }
+  [ -n "$(part "$script")" ] && [ "$(part "$script")" = "$(part "$root/scripts/usage/report.sh")" ]'
+
 group "失敗の種類"
 kindof() { { bash_ k1 make; fail k1 "$1"; } > "$log"; run "$log"; row "1\t$2\tBash\tmake\t1:2"; }
 it "takes the output of a failed command as an exit code, whatever words are in it" '
@@ -156,9 +163,9 @@ long="$work/$(printf 'n%.0s' $(seq 1 100))/$(printf 'm%.0s' $(seq 1 100))"; mkdi
 cut=$(printf '%s' "$long" | sed 's/[^A-Za-z0-9]/-/g' | cut -c1-200)
 mkdir -p "$HOME/.claude/projects/$cut-other" "$HOME/.claude/projects/$cut-right"
 say x "$(jq -cn '{cwd:"/elsewhere"}')" > "$HOME/.claude/projects/$cut-other/wrong.jsonl"
-say x "$(jq -cn --arg c "$long" '{cwd:$c}')" > "$HOME/.claude/projects/$cut-right/right.jsonl"
+say x "$(jq -cn --arg c "$long" '{cwd:$c}')" | awk '{for (i = 0; i < 20000; i++) print}' > "$HOME/.claude/projects/$cut-right/right.jsonl"
 cd "$long"; run; cd "$root"
-it "finds the record of a long path, whose folder name Claude Code cuts at 200 characters and ends with a hash, by the folder written in the record" \
+it "finds the record of a long path, whose folder name Claude Code cuts at 200 characters and ends with a hash, by the folder written in the record, however long the record is" \
   '[ "$code" = 0 ] && has "right.jsonl" && ! has "wrong.jsonl"'
 
 group "macOS で動く書き方"
