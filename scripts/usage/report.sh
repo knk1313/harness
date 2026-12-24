@@ -35,6 +35,17 @@ def tilde:
   | sub("^/(Users|home)/[^/]+"; "~")
   | clean;
 def ident: if type == "string" and test("^[A-Za-z0-9_.:@/-]{1,100}$") then . else "(不明)" end;
+def program:
+  sub("^\\s+"; "")
+  | until(test("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*\\s|cd\\s+(\"[^\"$`\\\\]*\"|\u0027[^\u0027]*\u0027|[^\\s&;|\"\u0027$`\\\\(]+)\\s*(&&|;|\\n))") | not;
+      sub("^([A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_./:@%+,-]*|cd\\s+(\"[^\"$`\\\\]*\"|\u0027[^\u0027]*\u0027|[^\\s&;|\"\u0027$`\\\\(]+)\\s*(&&|;|\\n))\\s*"; ""))
+  | [.[0:400] | splits("\\s+")] as $w
+  | ($w[0] | sub("^.*/"; "")) as $p
+  | if ($w[0] | test("^[A-Za-z0-9_./-]{1,200}$") | not) or ($p | test("^[A-Za-z0-9_.-]{1,40}$") | not)
+      or ($p | test("^(sk-|gh[pousr]_|github_pat_|xox[a-z]-|AKIA|AIza)")) then "(不明)"
+    elif ($p | IN("git", "gh", "npm", "pnpm", "yarn", "bun", "cargo", "go", "docker", "uv"))
+      and (($w[1] // "") | test("^[a-z][a-z-]{0,20}$")) then "\($p) \($w[1])"
+    else $p end;
 def num: if . == null then 0 elif type == "number" then . else error("shape") end;
 def size:
   if type == "string" then length
@@ -69,7 +80,9 @@ def assistant:
          | select(type == "object" and .type == "tool_use" and (.id | type) == "string")
          | ["C", (.id | clean), $model, $side, (.name | ident),
             (if .name == "Read" and (.input | type) == "object" and (.input.file_path | type) == "string"
-             then .input.file_path | tilde else "" end)])
+             then .input.file_path | tilde
+             elif .name == "Bash" and (.input | type) == "object" and (.input.command | type) == "string"
+             then .input.command | program else "" end)])
     end;
 
 def user:
@@ -173,7 +186,8 @@ END {
     calls[t, cwho[k]]++
     chars[t] += result[k]
     if (t ~ /^(Edit|Write|MultiEdit|NotebookEdit)$/) edits[cmodel[k], cwho[k]]++
-    if (path[k] != "") { reads[path[k], cwho[k]]++; total[path[k]]++ }
+    if (t == "Bash") { prog = path[k] == "" ? "(不明)" : path[k]; runs[prog, cwho[k]]++; output[prog] += result[k]; ran[prog]++ }
+    else if (path[k] != "") { reads[path[k], cwho[k]]++; total[path[k]]++ }
   }
   for (k in day) {
     responses++
@@ -192,6 +206,11 @@ END {
     m = calls[t, "main"] + 0; s = calls[t, "sub"] + 0
     printf "%.0f\t%s\t-\t%7s %7s %7s %14s  %s\n", chars[t], t, num(m), num(s), num(m + s), num(chars[t]), t | cmd
   }
+  close(cmd)
+
+  open("Bash の内訳（結果の文字数の順、上位15件）", sprintf("%7s %7s %7s %14s  %s", "main", "sub", "calls", "result_chars", "command"), "-k1,1nr -k2,2")
+  cmd = "LC_ALL=C sort -t \"\t\" -k1,1nr -k2,2 | head -n 15 | cut -f 4-"
+  for (prog in ran) printf "%.0f\t%s\t-\t%7s %7s %7s %14s  %s\n", output[prog], prog, num(runs[prog, "main"]), num(runs[prog, "sub"]), num(ran[prog]), num(output[prog]), prog | cmd
   close(cmd)
 
   open("何度も読まれたファイル（Read が2回以上、上位10件）", sprintf("%7s %7s %7s  %s", "main", "sub", "reads", "file"), "-k1,1nr -k2,2")

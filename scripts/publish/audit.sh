@@ -7,6 +7,7 @@ REPO_DIR="${1:-.}"
 cd "$REPO_DIR" || { echo "ディレクトリがない: $REPO_DIR" >&2; exit 2; }
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "git リポジトリではない: $REPO_DIR" >&2; exit 2; }
 
+git() { command git -c core.quotePath=false "$@"; }
 ok()  { echo "- [x] OK $1"; }
 ng()  { echo "- [ ] NG $1"; }
 na()  { echo "- [ ] -- $1"; }
@@ -24,7 +25,7 @@ has .gitignore && ok ".gitignore がある" || ng ".gitignore がない"
 if git ls-files | grep -qE '(^|/)\.env\.example$'; then ok ".env.example がある"
 elif git grep -qE 'os\.environ|process\.env|getenv' -- ':!*.lock' ':!*.md' ':!*.sh' 2>/dev/null; then na "環境変数を読むコードがある。設定が要るなら .env.example を置く"
 else na ".env.example（環境変数を使わないなら不要）"; fi
-big=$(git ls-files -z | xargs -0 du -k 2>/dev/null | awk '$1>5120{print $2" ("$1"KB)"}' | head -5)
+big=$(git ls-files -z | xargs -0 du -k 2>/dev/null | awk -F'\t' '$1>5120{print $2" ("$1"KB)"}' | head -5)
 [ -z "$big" ] && ok "5MB を超える追跡ファイルはない" || na "大きいファイル: $(echo $big)"
 echo "  - 秘密情報・個人情報・見本データの検査は scan.sh で行う"
 echo

@@ -1,0 +1,11 @@
+{
+  "why": "再試行と二重の実行",
+  "bugs": [
+    {
+      "file": "src/checkout.ts",
+      "from": 14,
+      "to": 14,
+      "what": "時間切れで再試行すると二重に請求される。idempotencyKey を渡していない"
+    }
+  ]
+}
