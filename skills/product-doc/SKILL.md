@@ -37,7 +37,7 @@ Keep the source of each item, such as an Issue number or a path.
 
 | Kind | What counts | What to do |
 | --- | --- | --- |
-| Decided | The user said it in this conversation, or in text that is clearly their own, such as a short Issue comment in their own words | Write it down |
+| Decided | The user said it in this conversation, or in text that is clearly their own, such as a short Issue comment in their own words, or in a concept note the user accepted, except its assumptions. If you cannot tell whether a note was accepted, confirm it as a whole with one question | Write it down |
 | Observed | The code or a merged PR shows it, but nobody said it was intended | Ask, if it would become a principle |
 | Guessed | You filled it in | Ask, or leave it unconfirmed |
 
@@ -103,6 +103,8 @@ When the condition holds, suggest these in the report. Write one only when the u
 | `docs/DESIGN.md` | There are screens, and no design system or guide already covers them | How it should look and behave, and what to avoid |
 | `docs/THREAT_MODEL.md` | It handles secrets, sign-in, other people's data, or input from strangers | What is protected, from whom, and what is accepted as a risk |
 
+In that round, "the document" is the new file: use the "What it holds" column as the outline instead of the form in step 4.
+
 If a design system covers the screens, link to it instead of copying it.
 
 ## When the document already exists
@@ -116,6 +118,6 @@ Do not rewrite it. Collect what happened since it was last changed, and compare.
 
 ## 6. Connect and report
 
-- If `AGENTS.md` exists and does not mention `docs/PRODUCT.md`, add this line, which the user saw in step 4 or with the proposed changes, to its overview, in the language of that file: "If `docs/PRODUCT.md` exists, read it before changing behavior or a screen." If there is no `AGENTS.md`, suggest `/harness:setup`
+- If `AGENTS.md` exists and does not mention `docs/PRODUCT.md`, add this line, which the user saw in step 4 or with the proposed changes, to its overview, in the language of that file: "If `docs/PRODUCT.md` exists, read it before changing behavior or a screen." If there is no `AGENTS.md`, suggest `/harness:setup`. If the user kept the document under another name, use that path in the line, and say that review and design do not read it
 - Report the path, what is still unconfirmed, and what could not be read
 - Commit or open a PR only when the user asks

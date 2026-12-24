@@ -42,6 +42,8 @@ it "asks about guesses and conflicts, not about what is already decided" \
   'section "$skill" "Ask" | grep -q "Do not ask again about what is already decided" && section "$skill" "Sort" | grep -q "two sources disagree.*Ask"'
 it "without an answer, writes no principle from a guess" \
   'section "$skill" "Ask" | grep -q "no answer.*did not fit in the five questions.*「まだ確かめていないこと」"'
+it "never writes a guess as a principle, not even when the user says to go ahead without checking" \
+  'section "$skill" "Ask" | grep -q "Never write it as a principle" && section "$skill" "Write" | grep -q "without checking counts as a yes to writing the files, not to the guesses"'
 it "creates no file when nothing is decided and nobody answers" \
   'section "$skill" "Ask" | grep -q "nothing is Decided and there is no answer, do not create the file"'
 
@@ -62,6 +64,14 @@ it "writes a design or threat model document only when the repository needs it, 
 it "updates an existing document by proposing only what changed" \
   'section "$skill" "When the document already exists" | grep -q "Propose only what changed" && section "$skill" "When the document already exists" | grep -q "^Do not rewrite it" && section "$skill" "Collect" | grep -q "When the document already exists.*instead of step 4"'
 line="If \`docs/PRODUCT.md\` exists, read it before changing behavior or a screen."
+it "asks, instead of deciding, when the code goes against a principle or another document does the job" \
+  'section "$skill" "When the document already exists" | grep -q "code goes against a principle.*Ask" && section "$skill" "When the document already exists" | grep -q "under another name does this job, ask"'
+it "points AGENTS.md to the document that exists when the user keeps another name" \
+  'section "$skill" "Connect" | grep -q "kept the document under another name, use that path"'
+it "takes a concept note that the user accepted as decided, except its assumptions" \
+  'section "$skill" "Sort" | grep "^| Decided |" | grep -q "concept note the user accepted, except its assumptions"'
+it "uses the outline of the other document, not the form of the product document, when writing one" \
+  'section "$skill" "Add" | grep -q "column as the outline instead of the form in step 4"'
 it "gives AGENTS.md the same line as the setup template, when it is missing, because agents read the document only through it" \
   'section "$skill" "Connect" | grep -qF "$line" && grep -qF "$line" "$template"'
 it "shows the line for AGENTS.md before adding it, because every agent reads that file" \
@@ -82,13 +92,17 @@ group "レビューと設計とのつなぎ"
 it "diff-review skips the product lens when there is no product document" \
   'section "$review" Lenses | grep "^- product" | grep -q "Skip.*no.*docs/PRODUCT.md"'
 it "diff-review does not hold a change to what is still unconfirmed" \
-  'section "$review" Lenses | grep "^- product" | grep -q "「まだ確かめていないこと」"'
+  'section "$review" Lenses | grep "^- product" | grep -q "「まだ確かめていないこと」) are not grounds for a finding"'
+it "diff-review still applies the principles when the diff deletes or moves the whole document" \
+  'section "$review" Lenses | grep "^- product" | grep -q "does not delete or move it.*removed lines"'
 it "diff-review does not let a diff pass by deleting the principle it breaks" \
   'section "$review" Lenses | grep "^- product" | grep -q "loosens a principle.*FYI"'
 for stage in Find Verify; do
   it "the $stage stage of diff-review is given the document, because a fresh subagent reads only what the table lists" \
     'section "$review" Flow | grep "^| $stage |" | grep -q "docs/PRODUCT.md.*if it exists"'
 done
+it "design-handoff asks which one gives way when the request goes against a principle" \
+  'section "$handoff" "Form a goal hypothesis" | grep -q "goes against a principle in it, ask which one gives way"'
 it "design-handoff puts the principles in the plan, because implementer sees only the plan" \
   'section "$handoff" "Form a goal hypothesis" | grep -q "in the Approach of the plan"'
 it "design-handoff reads the document while forming the goal hypothesis, only if it exists" \

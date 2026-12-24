@@ -19,7 +19,7 @@ Input: the folder printed by `scripts/review/diff.sh` (`diff.patch`, `files.txt`
 ## Lenses
 
 - design: whether the change belongs here and fits how the parts interact
-- product: whether it goes against a principle or something the product does not do, as written in `docs/PRODUCT.md`. Quote the line. Items in its section for what is not confirmed yet (「まだ確かめていないこと」) are not grounds for a finding. An edit to the document is not itself a violation: check the rest of the diff against the lines it leaves unchanged, and when the diff loosens a principle and also relies on that, report it as FYI so that the user can confirm. Skip this lens when there is no `docs/PRODUCT.md`
+- product: whether it goes against a principle or something the product does not do, as written in `docs/PRODUCT.md`. Quote the line. Items in its section for what is not confirmed yet (「まだ確かめていないこと」) are not grounds for a finding. An edit to the document is not itself a violation: check the rest of the diff against the lines it leaves unchanged, and when the diff loosens a principle and also relies on that, report it as FYI so that the user can confirm. Skip this lens when there is no `docs/PRODUCT.md` and the diff does not delete or move it; when it does, use the removed lines in `diff.patch` as the document
 - functionality: whether it does what was intended, including edge cases, failures, and concurrency
 - complexity: whether it is harder to read or more general than the need
 - tests: whether tests cover the changed behavior and would fail if it broke
