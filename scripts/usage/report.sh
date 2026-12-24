@@ -42,9 +42,17 @@ def program:
   | [.[0:400] | splits("\\s+")] as $w
   | ($w[0] | sub("^.*/"; "")) as $p
   | if ($w[0] | test("^[A-Za-z0-9_./-]{1,200}$") | not) or ($p | test("^[A-Za-z0-9_.-]{1,40}$") | not)
-      or ($p | test("^(sk-|gh[pousr]_|github_pat_|xox[a-z]-|AKIA|AIza)")) then "(不明)"
+      or ($p | test("^([sr]k[-_]|gh[pousr]_|github_pat_|glpat-|xox[a-z]-|hf_|npm_|pypi-|AKIA|ASIA|AIza|eyJ)"))
+      or ($p | length >= 16 and test("[0-9]") and (test("\\.(sh|bash|py|js|mjs|cjs|ts|rb|pl)$") | not)) then "(不明)"
     elif ($p | IN("git", "gh", "npm", "pnpm", "yarn", "bun", "cargo", "go", "docker", "uv"))
-      and (($w[1] // "") | test("^[a-z][a-z-]{0,20}$")) then "\($p) \($w[1])"
+      and (($w[1] // "") | IN(
+        "add", "api", "audit", "auth", "bench", "bisect", "blame", "branch", "build", "check", "checkout", "cherry-pick", "ci", "clean", "clippy",
+        "clone", "commit", "compose", "config", "cp", "create", "describe", "dev", "diff", "dlx", "doc", "env", "exec", "fetch", "fmt", "format",
+        "generate", "get", "gc", "grep", "help", "images", "init", "inspect", "install", "issue", "kill", "lint", "list", "lock", "log", "login",
+        "logs", "ls", "ls-files", "merge", "merge-base", "mod", "mv", "network", "outdated", "pack", "pip", "pr", "ps", "publish", "pull", "push",
+        "python", "rebase", "reflog", "release", "remote", "remove", "repo", "reset", "restore", "rev-parse", "revert", "rm", "run", "search",
+        "show", "start", "stash", "status", "stop", "submodule", "switch", "sync", "tag", "test", "tool", "typecheck", "uninstall", "update",
+        "upgrade", "venv", "version", "vet", "volume", "why", "workflow", "worktree")) then "\($p) \($w[1])"
     else $p end;
 def num: if . == null then 0 elif type == "number" then . else error("shape") end;
 def size:

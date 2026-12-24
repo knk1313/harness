@@ -157,6 +157,13 @@ it "groups a command whose program cannot be read safely as unknown" 'row "Bash 
 all "$d"
 it "reads past a quoted folder with separators in it, and shows neither a folder nor a key typed as a command" \
   '! grep -q SECRET <<<"$out" && row "Bash の内訳" "2 0 2 2 ls" && row "Bash の内訳" "2 0 2 2 (不明)" && row "Bash の内訳" "1 0 1 1 cd"'
+keys="glpat-SECRETabc hf_SECRETabc npm_SECRETabc sk_live_SECRETabc ASIASECRET eyJSECRET.abc aSECRETb4c5d6e7f8g9"
+for k in $keys; do ran "$k" 1; done > "$d/s.jsonl"; ran "git mysecretword" 1 >> "$d/s.jsonl"; ran "bash scripts/run-tests-2024-12.sh" 1 >> "$d/s.jsonl"; ran "scripts/run-tests-2024-12.sh" 1 >> "$d/s.jsonl"
+all "$d"
+it "hides a word shaped like a key, whatever service it belongs to, but not a script with digits in its name" \
+  '! grep -q SECRET <<<"$out" && row "Bash の内訳" "7 0 7 7 (不明)" && row "Bash の内訳" "1 0 1 1 run-tests-2024-12.sh"'
+it "shows only known subcommands, so a word pasted after git is not printed" \
+  '! grep -q mysecretword <<<"$out" && row "Bash の内訳" "1 0 1 1 git"'
 it "does not mix programs into the list of files" '! section "何度も読まれたファイル" | grep -q "npm"'
 asst b0 q claude-a "$(usage 1 1 1 1)" "$(awk 'BEGIN{print "cat > f <<X"; for(i=0;i<60000;i++) print "word " i}' | jq -Rsc '[{type:"tool_use",id:"c0",name:"Bash",input:{command:.}}]' > "$d/big"; echo '[]')" > "$d/s.jsonl"
 jq -c --slurpfile b "$d/big" '.message.content = $b[0]' "$d/s.jsonl" > "$d/t" && mv "$d/t" "$d/s.jsonl"; rm "$d/big"
