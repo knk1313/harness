@@ -29,6 +29,8 @@ Pick the simplest way to operate it that the project already has:
 | Desktop, mobile | The test hook or debug port of the app, a simulator, or the computer-use tool when there is one |
 | Library | A small program that uses it as a caller would |
 
+When the project has no such tool, do not add one to its dependencies. Install it outside the repository, at a version that fits the browser already on the machine, and note that version.
+
 A sandbox can cut a command off from the app that another command started. Start, operate, and stop the app inside one command or script then. When the app still cannot be reached, compare with a request from inside the same command before blaming the app; report it as not checked because of the sandbox, and name the setting the user could change (`sandbox.network.allowLocalBinding` on macOS, `sandbox.excludedCommands` elsewhere). Do not change the settings yourself.
 
 ## 2. Write the steps when there are none
@@ -66,22 +68,22 @@ Write `docs/verify.md` for an agent that has never seen the app. In Japanese, us
 
 - Start with the three to five features that matter most. Add a row when a feature is added, not all at once
 - Point to elements by label, role, or command name, not by position on the screen
-- Put a sequence that is run every time into a script, and show its command in the document
+- Put a sequence that is run every time into a script, where the repository keeps its scripts (`scripts/` when it has none), and show its command in the document
 - Link to commands that are already in `AGENTS.md` instead of repeating them
 
-Run the whole document once, from start to clean-up, with one feature. Fix what fails. Steps that were never run are a draft; say so if some of them could not be run here.
+Run the whole document once, from start to clean-up, with one feature. When a feature was asked about, use that one, so that this run is also its check. Fix what fails. Steps that were never run are a draft; say so if some of them could not be run here.
 
-If `AGENTS.md` does not mention the document, show the user this line for its section on checking, in the language of that file, and add it after a yes: "If `docs/verify.md` exists, check the features your change touches with it, once, when the whole change is finished."
+If `AGENTS.md` does not mention the document, show the user this line for its section on checking, in the language of that file, and add it after a yes: "If `docs/verify.md` exists, check the features your change touches with it, once, when the whole change is finished." When there is no `AGENTS.md`, or no answer, only put the line in the report.
 
 ## 3. Check the change
 
-1. Say in one line what should be seen when it works, before running anything
+1. Say in one line what should be seen when it works, before running anything. When nothing was changed, check the named feature in the current version
 2. Start the app from the version under test, and confirm that the instance is that one and not an older one left running
 3. Do it the way a user reaches it, from the entrance to the result. Do not call an internal function or set the state directly to skip steps
 4. Record the state before and after the action, and the side effects: the file written, the row added, the request sent. The last screen alone does not show what caused it
 5. Try the awkward case that fits the change (empty, long, twice, cancelled, Japanese input), and one case next to it that must not have changed
 6. Open every screenshot or recording you intend to show. A blank or wrong picture saves without an error too
-7. Stop only what you started, by its process ID and not by name, remove the test data, and keep the evidence
+7. Stop only what you started, by its process ID and not by name, copy what serves as evidence out of the test data, then remove the test data and keep the evidence
 
 No production data, no real accounts, no messages or payments to outside services. When a feature can only be tried that way, leave it unchecked and say so. A dry-run mode may still write or connect, so check what it skips before relying on it.
 
@@ -89,8 +91,9 @@ No production data, no real accounts, no messages or payments to outside service
 
 - **Result**: works, does not work, or unclear, for each thing that was checked. An unclear result, a passing build, or a check of something else does not count as verified
 - **Evidence**: the steps, and the place of the picture or the part of the output that shows it
+- **Found**: anything wrong or odd that is not what was asked about, with the steps. Leave it out when there is nothing
 - **Not checked**: what was left out, and why (another OS, a real device, an outside service)
 
 For what an agent cannot operate, give the user the exact steps and what to look for, and keep it as short as possible.
 
-Do not fix what you find unless fixing was the task; report it with the steps that show it. Do not commit the evidence unless the user asks, because a picture can hold private data. When this is part of a PR, put the result in its testing section.
+Do not fix what you find unless fixing was the task. Do not commit the evidence unless the user asks, because a picture can hold private data. When this is part of a PR, put the result in its testing section.

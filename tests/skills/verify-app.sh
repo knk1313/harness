@@ -23,6 +23,8 @@ it "touches no production data and no outside service" 'section "$skill" "Check"
 it "stops only what it started, and keeps the evidence" 'section "$skill" "Check" | grep -q "Stop only what you started" && section "$skill" "Check" | grep -q "keep the evidence"'
 it "looks at a screenshot before calling it evidence, because a blank one also saves without an error" 'section "$skill" "Check" | grep -q "Open every screenshot"'
 it "does not count a passing build or an unclear result as verified" 'section "$skill" "Report" | grep -q "does not count" && section "$skill" "Report" | grep -q "unclear"'
+it "reports a problem found on the way apart from the result, so that it is not lost under works" 'section "$skill" "Report" | grep -q "^- \*\*Found\*\*"'
+it "adds no test tool to the dependencies of the project" 'section "$skill" "Find" | grep -q "do not add one to its dependencies"'
 it "reports what was not checked" 'section "$skill" "Report" | grep -q "Not checked"'
 it "asks the user only for what an agent cannot operate, with exact steps" 'section "$skill" "Report" | grep -q "exact steps"'
 it "fixes nothing it finds unless that was the task" 'section "$skill" "Report" | grep -q "Do not fix"'
