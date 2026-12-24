@@ -45,16 +45,35 @@ repo=$(newrepo '| Tests | `true` |')
 out=$(cd "$repo" && bash "$run" 2>&1); code=$?
 it "without a path, it checks the current directory" '[ "$code" = 0 ] && has "$(line ok Tests true)"'
 
+group "列の見分け方"
+repo=$(newrepo); mkdir "$repo/web"
+printf '## コマンド\n\n| 作業 | 場所 | コマンド |\n| --- | --- | --- |\n| webのテスト | `web/` | `[ ! -e AGENTS.md ]` |\n| DBのテスト | ルート | `[ -e AGENTS.md ]` |\n| APIのテスト | `api/` | `true` |\n' > "$repo/AGENTS.md"
+check "$repo"
+it "it finds the command by the header, not by position, and runs it in the directory written in code in the place column; a place in prose means the root" \
+  'has "$(line ok webのテスト "cd web/ && [ ! -e AGENTS.md ]")" && has "$(line ok DBのテスト "[ -e AGENTS.md ]")"'
+it "it skips a command whose directory does not exist, because running it at the root would give a wrong result" \
+  'has "$(line skip APIのテスト "cd api/ && true" "(no directory: api/)")" && has "2 passed, 0 failed, 1 skipped"'
+printf '## Commands\n\n| Purpose | Command | Directory |\n| --- | --- | --- |\n| Tests | `[ ! -e AGENTS.md ]` | `web/` |\n' > "$repo/AGENTS.md"
+check "$repo"
+it "the place column may also come after the command" 'has "1 passed, 0 failed, 0 skipped"'
+printf '## コマンド\n\n| コマンド | 用途 | 実行する場所 |\n| --- | --- | --- |\n| `true` | `docs/` の形を検査する | リポジトリのルート |\n| `echo lint` | 決まりを守っているかを調べる | リポジトリのルート |\n| `false` | 開発サーバー | リポジトリのルート |\n' > "$repo/AGENTS.md"
+check "$repo"
+it "when the command comes first, it runs the command and not the paths in the description, and a check named only in the command counts too" \
+  '[ "$out" = "$(line ok "\`docs/\` の形を検査する" true; echo; line ok 決まりを守っているかを調べる "echo lint"; echo; echo "2 passed, 0 failed, 0 skipped")" ]'
+printf '## Commands\n\n| Task | How |\n| --- | --- |\n| Tests | `true` |\n' > "$repo/AGENTS.md"
+check "$repo"
+it "without a header it knows, it takes the first column as the purpose and the second as the command" 'has "$(line ok Tests true)"'
+
 group "検査とみなす行"
 for p in "Tests" "Unit test" "LINT" "Type check" "Typecheck" "Script syntax" "JSON validity" "Plugin validation" "Validate" "Checks" "Build (includes type check)" "テスト" "型の確認" "構文" "lintと検査" "ビルド"; do
   repo=$(newrepo "| $p | \`true\` |")
   check "$repo"
   it "it runs a row whose purpose is: $p" 'has "$(line ok "$p" true)"'
 done
-for p in "Install" "Run" "Dev server" "Format" "Try the commands" "Verify" "Deploy the latest" "Contest entry" "Checkout" "Rebuild cache" "Prototype" "起動"; do
+for p in "Install" "Run" "Dev server" "Format" "Try the commands" "Verify" "Deploy the latest" "Contest entry" "Checkout" "Rebuild cache" "Prototype" "起動" "Run from \`build/\`"; do
   repo=$(newrepo "| $p | \`false\` |")
   check "$repo"
-  it "it does not run or report a row whose purpose is only: $p (words are matched whole, and ambiguous words such as Verify are left out)" \
+  it "it does not run or report a row whose purpose is only: $p (words are matched whole, and ambiguous words such as Verify and words inside code are left out)" \
     '[ "$code" = 2 ] && [ "$out" = "$(printf "検査の行がない: %s\n0 passed, 0 failed, 0 skipped" "$repo/AGENTS.md")" ]'
 done
 
@@ -88,6 +107,15 @@ repo=$(newrepo '| Syntax | `for f in a; do true; done` |' '| Lint | `if true; th
 check "$repo"
 it "it runs shell syntax and VAR=value without judging whether the first word exists" 'has "5 passed, 0 failed, 0 skipped"'
 
+repo=$(newrepo '| Lint | `true` (needs `web/node_modules` and `data.json`) |'); mkdir -p "$repo/web/node_modules"; echo '{}' > "$repo/data.json"
+check "$repo"
+it "it skips a directory or a file that cannot be executed, because a path mentioned next to a command is not a failed check; a name without a slash is looked up on PATH only, as the shell does" \
+  'has "$(line skip Lint web/node_modules "(not a command: web/node_modules)")" && has "$(line skip Lint data.json "(not found: data.json)")" && has "1 passed, 0 failed, 2 skipped"'
+repo=$(newrepo '| Lint | `true <文書のパス>` |' '| Check | `true plugins/<name>` |' '| Tests | `cat <AGENTS.md >/dev/null` |' '| Build | `cat < AGENTS.md \| cat > /dev/null` |')
+check "$repo"
+it "it skips a command with a <placeholder> that a human has to fill, and still runs redirections" \
+  'has "$(line skip Lint "true <文書のパス>" "(needs a value: <文書のパス>)")" && has "$(line skip Check "true plugins/<name>" "(needs a value: <name>)")" && has "2 passed, 0 failed, 2 skipped"'
+
 group "package.json にないスクリプトを飛ばす"
 fake="$work/bin"; mkdir -p "$fake"
 for t in npm pnpm yarn; do printf '#!/bin/sh\nexit 0\n' > "$fake/$t"; chmod +x "$fake/$t"; done
@@ -112,6 +140,15 @@ mkdir -p "$repo/node_modules/.bin"; : > "$repo/node_modules/.bin/eslint"
 check "$repo"
 it "it does not call a package manager subcommand, a local binary, or a workspace or flag form a missing script, because package.json cannot decide them" \
   'has "5 passed, 0 failed, 0 skipped"'
+repo=$(newrepo '| Preview the build | `npm run preview` |' '| 変更を監視してビルド | `npm run watch` |' '| Tests | `yarn test:watch` |' '| Check | `npm start` |' '| Build | `npm run build -- --watch` |')
+echo '{"scripts":{"preview":"x","watch":"x","test:watch":"x","start":"x","build":"x"}}' > "$repo/package.json"
+check "$repo"
+it "it skips a script that keeps running until someone stops it (dev, start, serve, preview, watch, or --watch), because the whole run would never end" \
+  'has "$(line skip "Preview the build" "npm run preview" "(does not end: preview)")" && has "0 passed, 0 failed, 5 skipped"'
+repo=$(newrepo '| Tests | `npm run check:preview-links` |' '| Lint | `npm run lint -- --no-watch` |')
+echo '{"scripts":{"check:preview-links":"x","lint":"x"}}' > "$repo/package.json"
+check "$repo"
+it "it matches those names whole, so check:preview-links and --no-watch still run" 'has "2 passed, 0 failed, 0 skipped"'
 PATH=$oldpath
 
 group "権限で止まるコマンドを飛ばす"

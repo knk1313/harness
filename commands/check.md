@@ -13,7 +13,7 @@ Run the repository's checks and report the results. Talk to the user in Japanese
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/check/run.sh <repository path>
 ```
 
-The script reads the first table under `## Commands` (or `## コマンド`) in `AGENTS.md` and runs the rows whose purpose is a check. Add `--list` to see what would run without running it.
+The script reads the first table under `## Commands` (or `## コマンド`) in `AGENTS.md` and runs the rows whose purpose is a check. It finds the command by the `Command` (or `コマンド`) header, and runs it in the directory that a `Directory` (or `場所`) column gives. Add `--list` to see what would run without running it.
 
 ## 2. Report
 

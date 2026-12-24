@@ -25,7 +25,29 @@ cd "$repo" >/dev/null 2>&1 || die "ディレクトリがない: $repo"
 read_rows() {
   LC_ALL=C awk '
   function trim(s) { sub(/^ +/, "", s); sub(/ +$/, "", s); return s }
-  function emit(p, kind, c) { printf "%s\037%s\037%s\n", p, kind, c }
+  function emit(p, kind, c) { printf "%s\037%s\037%s\037%s\n", p, kind, c, dir }
+  function cells(    n, i, s) {
+    s = $0
+    gsub(/\t/, " ", s)
+    gsub(/\\\|/, "\002", s)
+    sub(/^ *\|/, "", s)
+    sub(/\| *$/, "", s)
+    split("", f)
+    n = split(s, f, "|")
+    for (i = 1; i <= n; i++) { f[i] = trim(f[i]); gsub(/\002/, "|", f[i]) }
+    return n
+  }
+  function columns(    n, i, h) {
+    n = cells()
+    for (i = 1; i <= n; i++) {
+      h = tolower(f[i])
+      if (!ccol && h ~ /^(commands?|コマンド)$/) ccol = i
+      else if (!dcol && h ~ /^(directory|where|場所|実行する場所)$/) dcol = i
+    }
+    if (!ccol) { ccol = 2; dcol = 0 }
+    for (pcol = 1; pcol == ccol || pcol == dcol; ) pcol++
+  }
+  function prose(s) { gsub(/`[^`]*`/, " ", s); return s }
   function is_check(p,    w, a, i, n) {
     w = tolower(p)
     gsub(/[^a-z0-9]+/, " ", w)
@@ -67,18 +89,16 @@ read_rows() {
   !/^ *\|/ { if (rowno) exit; next }
   {
     rowno++
-    if (rowno == 1 || $0 ~ /^[ |:-]*$/) next
-    s = $0
-    gsub(/\t/, " ", s)
-    gsub(/\\\|/, "\002", s)
-    sub(/^ *\|/, "", s)
-    sub(/\| *$/, "", s)
-    split(s, f, "|")
-    p = trim(f[1])
-    cell = trim(f[2])
-    gsub(/\002/, "|", p)
-    gsub(/\002/, "|", cell)
-    if (!is_check(p)) next
+    if (rowno == 1) { columns(); next }
+    if ($0 ~ /^[ |:-]*$/) next
+    cells()
+    p = f[pcol]
+    cell = f[ccol]
+    dir = ""
+    if (dcol && match(f[dcol], /^`[^`]+`/)) dir = trim(substr(f[dcol], 2, RLENGTH - 2))
+    what = prose(p)
+    if (ccol < pcol) what = what " " cell
+    if (!is_check(what)) next
     if (substr(cell, 1, 1) != "`" || !spans(p, cell)) emit(p, "text", cell)
   }
   END { if (rowno) emit("", "table", "") }
@@ -119,6 +139,11 @@ blocking_rule() {
             and (($rule[5:-1] | regex) as $re | any($parts[]; test($re)))))) // ""'
 }
 
+placeholder() {
+  local re='<([^ <>|&;]|[^ <>|&;][^<>|&;]*[^ <>|&;])>([ /.]|$)'
+  [[ "$1" =~ $re ]] && printf '<%s>' "${BASH_REMATCH[1]}"
+}
+
 missing() {
   local cmd=$1 ops='[;&|<>()]*' first pm i name
   local -a w
@@ -129,10 +154,12 @@ missing() {
   esac
   first=${first%%$ops}
   [ -n "$first" ] || return 0
-  if ! bash -c 'command -v -- "$1" >/dev/null 2>&1 || [ -e "$1" ]' _ "$first"; then
+  if ! bash -c 'command -v -- "$1" >/dev/null 2>&1' _ "$first"; then
+    case "$first" in */*) [ ! -e "$first" ] || { echo "not a command: $first"; return 0; } ;; esac
     echo "not found: $first"
     return 0
   fi
+  case "$cmd " in *" --watch "*) echo "does not end: --watch"; return 0 ;; esac
   case "$first" in npm | pnpm | yarn) pm=$first ;; *) return 0 ;; esac
   case "${cmd%% -- *} " in *" -w "* | *" --workspace"* | *" --prefix"* | *" --if-present "*) return 0 ;; esac
   i=1
@@ -148,10 +175,12 @@ missing() {
       ;;
     test) ;;
     t) [ "$pm" = yarn ] || name=test ;;
+    start) ;;
     add | audit | bin | cache | config | constraints | create | dedupe | deploy | dlx | doctor | env | exec | explain | fetch | global | help | i | import | info | init | install | licenses | link | list | ls | m | multi | node | npm | outdated | pack | patch | plugin | prune | publish | rebuild | recursive | remove | root | search | server | set | setup | stage | store | unlink | up | update | upgrade | version | versions | why | workspace | workspaces) return 0 ;;
     *) [ "$pm" = npm ] && return 0 ;;
   esac
   case "$name" in "" | -*) return 0 ;; esac
+  case "$name" in dev | start | serve | preview | watch | *:dev | *:watch | dev:* | watch:*) echo "does not end: $name"; return 0 ;; esac
   [ "$pm" != npm ] && [ -e "node_modules/.bin/$name" ] && return 0
   if [ -f package.json ]; then
     jq -e . package.json >/dev/null 2>&1 || return 0
@@ -172,30 +201,35 @@ skipped=0
 torun=0
 skip() { skipped=$((skipped + 1)); printf 'skip\t%s\t%s\t(%s)\n' "$1" "$2" "$3"; }
 
-while IFS=$'\037' read -r purpose kind cmd; do
+while IFS=$'\037' read -r purpose kind cmd dir; do
   case "$kind" in
     table) continue ;;
     text) skip "$purpose" "$cmd" "not a command"; continue ;;
   esac
-  why=$(missing "$cmd")
+  shown=$cmd
+  [ -z "$dir" ] || shown="cd $dir && $cmd"
+  value=$(placeholder "$cmd")
+  if [ -n "$dir" ] && [ ! -d "$dir" ]; then why="no directory: $dir"
+  elif [ -n "$value" ]; then why="needs a value: $value"
+  else why=$(CDPATH="" cd -- "${dir:-.}" && missing "$cmd"); fi
   if [ -z "$why" ]; then
     rule=$(blocking_rule "$cmd") || die "権限のルールと照らせないので、ここで止める: $cmd"
     [ -z "$rule" ] || why="needs approval: $rule"
   fi
-  if [ -n "$why" ]; then skip "$purpose" "$cmd" "$why"; continue; fi
+  if [ -n "$why" ]; then skip "$purpose" "$shown" "$why"; continue; fi
   if [ -n "$list" ]; then
     torun=$((torun + 1))
-    printf 'run\t%s\t%s\n' "$purpose" "$cmd"
+    printf 'run\t%s\t%s\n' "$purpose" "$shown"
     continue
   fi
-  bash -e -o pipefail -c "$cmd" >"$log" 2>&1 </dev/null
+  (CDPATH="" cd -- "${dir:-.}" && exec bash -e -o pipefail -c "$cmd") >"$log" 2>&1 </dev/null
   code=$?
   if [ "$code" = 0 ]; then
     passed=$((passed + 1))
-    printf 'ok\t%s\t%s\n' "$purpose" "$cmd"
+    printf 'ok\t%s\t%s\n' "$purpose" "$shown"
   else
     failed=$((failed + 1))
-    printf 'FAIL\t%s\t%s\t(exit %s)\n' "$purpose" "$cmd" "$code"
+    printf 'FAIL\t%s\t%s\t(exit %s)\n' "$purpose" "$shown" "$code"
     tail -n 40 "$log" | LC_ALL=C awk '{ print "    " $0 }'
   fi
 done <<<"$rows"
