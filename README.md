@@ -48,6 +48,7 @@ Claude Codeで開発するための、コマンドの集まりです。
 | [design-handoff](skills/design-handoff/SKILL.md) | 上位モデルで設計して計画ファイルに書き、実装を [implementer](agents/implementer.md) に渡す |
 | [product-doc](skills/product-doc/SKILL.md) | プロダクトの原則を、リポジトリの調査と数問の確認から `docs/PRODUCT.md` にまとめる。あれば、レビューと設計がこれを読む |
 | [create-pr](skills/create-pr/SKILL.md) | リポジトリの手順とPRのテンプレートに沿って、PRを作る・更新する |
+| [unattended-run](skills/unattended-run/SKILL.md) | 終わりの条件を先に決めて、席を外している間に最後まで進める。判断を1行ずつ残し、決めてほしいことをまとめて返す |
 | [session-retro](skills/session-retro/SKILL.md) | 終わった作業の記録から、つまずいた所と、仕組みの直し方を出す。直すのは、選ばれたものだけ |
 
 ## 編集後の検査
