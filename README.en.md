@@ -50,6 +50,7 @@ Claude reads these on its own when a request matches.
 | [bug-fix](skills/bug-fix/SKILL.md) | Reproduces a bug, narrows the cause with evidence, makes the smallest fix, and confirms it with the same steps. Never calls an unreproduced bug fixed |
 | [product-doc](skills/product-doc/SKILL.md) | Turns research and a few questions into `docs/PRODUCT.md`, the principles of the product. Review and design read it when it exists |
 | [create-pr](skills/create-pr/SKILL.md) | Creates or updates a PR following the repository procedures and PR template |
+| [unattended-run](skills/unattended-run/SKILL.md) | Settles when it is done, then works to that point while you are away. Logs each decision in one row and hands back what is yours to decide |
 | [session-retro](skills/session-retro/SKILL.md) | Reads the record of finished work and proposes fixes to the environment where it got stuck. Applies only the ones you pick |
 
 ## Checks after an edit

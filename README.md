@@ -50,6 +50,7 @@ Claude Codeで開発するための、コマンドの集まりです。
 | [bug-fix](skills/bug-fix/SKILL.md) | 再現してから原因を証拠で絞り、最小の修正をして、同じ手順で確かめる。再現できないものを、直したことにしない |
 | [product-doc](skills/product-doc/SKILL.md) | プロダクトの原則を、リポジトリの調査と数問の確認から `docs/PRODUCT.md` にまとめる。あれば、レビューと設計がこれを読む |
 | [create-pr](skills/create-pr/SKILL.md) | リポジトリの手順とPRのテンプレートに沿って、PRを作る・更新する |
+| [unattended-run](skills/unattended-run/SKILL.md) | 終わりの条件を先に決めて、席を外している間に最後まで進める。判断を1行ずつ残し、決めてほしいことをまとめて返す |
 | [session-retro](skills/session-retro/SKILL.md) | 終わった作業の記録から、つまずいた所と、仕組みの直し方を出す。直すのは、選ばれたものだけ |
 
 ## 編集後の検査
