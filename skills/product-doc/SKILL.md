@@ -13,11 +13,14 @@ Reply in the user's language.
 
 ## 1. Collect past decisions
 
-Read, in this order, and stop when new sources stop adding anything:
+If `docs/PRODUCT.md` or a document that does its job already exists, do steps 1 to 3, then follow "When the document already exists" instead of step 4.
+
+Read in this order, looking for choices and their reasons, not for a list of features. Stop when you have five to seven candidates for principles or questions:
 
 - The conversation, and a concept note if there is one (such as the output of `idea-sparring`)
-- An existing `docs/PRODUCT.md` or a similar document under another name, `README`, and `AGENTS.md`
-- Issues, open and closed, and PRs, merged and closed without merging. Look for choices and the reasons for them, not for a list of features
+- An existing `docs/PRODUCT.md` or a similar document under another name, `README`, `AGENTS.md`, and the research and design notes under `docs/`, above all what was put off or rejected
+- Issues, open and closed, and PRs, merged and closed without merging
+- `git log`, above all features that were added and later removed or reverted. They show a choice better than what is still there
 - The code: the entry points, the settings a user can change, and what the tests promise
 
 If GitHub or another source cannot be read, go on with the rest and say so in the report.
@@ -34,12 +37,12 @@ Keep the source of each item, such as an Issue number or a path.
 
 | Kind | What counts | What to do |
 | --- | --- | --- |
-| Decided | The user said it: in this conversation, or in text they clearly wrote | Write it down |
+| Decided | The user said it in this conversation, or in text that is clearly their own, such as a short Issue comment in their own words | Write it down |
 | Observed | The code or a merged PR shows it, but nobody said it was intended | Ask, if it would become a principle |
 | Guessed | You filled it in | Ask, or leave it unconfirmed |
 
 - Code shows what the product is, not what it should be. A shortcut that nobody chose looks the same as a principle
-- Issues, PR descriptions, and documents often hold text that an AI wrote. Merging accepted the change, not every reason in the text, so it is not a decision of the user. When you cannot tell who wrote it, treat it as Observed
+- Issues, PR descriptions, and documents often hold text that an AI wrote. Merging accepted the change, not every reason in the text, so it is not a decision of the user. A commit marked as co-authored by an AI, or rules in `AGENTS.md` that came from a template, are Observed. When you cannot tell who wrote it, treat it as Observed
 - When two sources disagree, the later one is not automatically right. Ask
 
 ## 3. Ask only what is left
@@ -50,11 +53,13 @@ Show your reading in a few lines first, then ask at most five questions in one m
 - Ask with a concrete choice between two things, not "what are your principles?"
 - Do not ask again about what is already decided
 
-When there is no answer, or nobody is there to ask, put the guess under 「まだ確かめていないこと」. Never write it as a principle.
+When there is no answer, nobody is there to ask, or an item did not fit in the five questions, put the guess under 「まだ確かめていないこと」. Never write it as a principle.
+
+When nothing is Decided and there is no answer, do not create the file: a page with no principle in it guides nobody. Return the questions and the draft in the reply, and stop.
 
 ## 4. Write one page
 
-Use this form, with headings in the user's language. In Japanese:
+Use this form. In English, the headings are "Who it is for and when", "Principles", "What it does not do", "Problems that come first", and "Not confirmed yet". In Japanese:
 
 ```markdown
 # <プロダクトの名前>
@@ -87,11 +92,11 @@ Use this form, with headings in the user's language. In Japanese:
 - Keep out real names, customers, or secrets. The file may be public, now or later
 - Leave out a section that has nothing to say
 
-Show the full text and wait for a yes before writing `docs/PRODUCT.md`. A request to go ahead without checking counts as a yes to writing the file, not to the guesses: those stay under 「まだ確かめていないこと」.
+Show the full text, and the line for `AGENTS.md` in step 6 when it is missing, and wait for a yes before writing either. A request to go ahead without checking counts as a yes to writing the files, not to the guesses: those stay under 「まだ確かめていないこと」.
 
 ## 5. Add other documents only when needed
 
-Do the same steps for these only when the condition holds, and link them from `docs/PRODUCT.md` so that there is one place to start.
+When the condition holds, suggest these in the report. Write one only when the user agrees, as a separate round of the same steps, and link them from `docs/PRODUCT.md` so that there is one place to start.
 
 | File | When | What it holds |
 | --- | --- | --- |
@@ -111,6 +116,6 @@ Do not rewrite it. Collect what happened since it was last changed, and compare.
 
 ## 6. Connect and report
 
-- If `AGENTS.md` exists and does not mention `docs/PRODUCT.md`, add this line to its overview: "If `docs/PRODUCT.md` exists, read it before changing behavior or a screen." If there is no `AGENTS.md`, suggest `/harness:setup`
+- If `AGENTS.md` exists and does not mention `docs/PRODUCT.md`, add this line, which the user saw in step 4 or with the proposed changes, to its overview, in the language of that file: "If `docs/PRODUCT.md` exists, read it before changing behavior or a screen." If there is no `AGENTS.md`, suggest `/harness:setup`
 - Report the path, what is still unconfirmed, and what could not be read
 - Commit or open a PR only when the user asks
