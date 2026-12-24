@@ -44,6 +44,7 @@ Claude reads these on its own when a request matches.
 | --- | --- |
 | [idea-sparring](skills/idea-sparring/SKILL.md) | Talks a rough idea through before design and writes a one-page concept note. Not making it is a valid result |
 | [diff-review](skills/diff-review/SKILL.md) | Reviews a diff with fixed lenses. `/harness:review` reads it too |
+| [verify-app](skills/verify-app/SKILL.md) | Runs the real app and checks the changed feature with evidence. Writes the steps to `docs/verify.md` when there are none |
 | [prototype](skills/prototype/SKILL.md) | Builds a throwaway prototype that answers one question. How it is built and judged depends on the kind: look, feel, logic, feasibility, or architecture |
 | [design-handoff](skills/design-handoff/SKILL.md) | Designs with a higher-tier model, writes a plan file, and hands the implementation to [implementer](agents/implementer.md) |
 | [product-doc](skills/product-doc/SKILL.md) | Turns research and a few questions into `docs/PRODUCT.md`, the principles of the product. Review and design read it when it exists |
