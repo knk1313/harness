@@ -27,4 +27,5 @@ chk CLAUDE.md
 if ls .github/ISSUE_TEMPLATE/*.md >/dev/null 2>&1; then row have .github/ISSUE_TEMPLATE/ "$(ls .github/ISSUE_TEMPLATE | tr '\n' ' ')"
 else row missing .github/ISSUE_TEMPLATE/; fi
 chk .github/pull_request_template.md
+chk docs/PRODUCT.md "setup では作らない。product-doc スキルで作る"
 exit 0

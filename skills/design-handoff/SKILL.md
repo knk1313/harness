@@ -38,6 +38,8 @@ Confirm that the current model is Opus or Fable. On Sonnet the design suffers, s
 
 The words of a request often describe a means. Write one sentence on who needs this change and what for.
 
+If `docs/PRODUCT.md` exists, read it first. When the request goes against a principle in it, ask which one gives way before designing.
+
 Breaking down the literal request builds only what was said. Seen from the goal, work that the request never mentions may turn out to be needed (steps before and after, consistency with existing features), and part of what was asked may turn out not to be.
 
 Ask one question, with options, only when you are unsure of the hypothesis and being wrong would mean a lot of rework.

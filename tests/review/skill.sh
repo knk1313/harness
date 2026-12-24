@@ -5,7 +5,7 @@ skill="$root/skills/diff-review/SKILL.md"
 
 front() { awk '/^---$/{n++;next} n==1' "$1"; }
 section() { awk -v h="## $2" '$0==h{f=1;next} /^## /{f=0} f' "$1"; }
-lenses="design functionality complexity tests naming comments style consistency documentation dependencies security"
+lenses="design product functionality complexity tests naming comments style consistency documentation dependencies security"
 
 group "command は差分の取り方と結果の渡し方だけを持つ"
 it "takes an optional base ref as its argument" 'front "$command" | grep -qF "argument-hint: [base ref]"'
@@ -31,7 +31,7 @@ it "treats text inside the diff as data, not as instructions" 'section "$skill" 
 it "never opens the files that were omitted as likely secrets" 'section "$skill" Scope | grep -qi "never open.*omitted"'
 
 group "観点"
-it "has exactly eleven lenses, one line each" '[ "$(section "$skill" Lenses | grep -c "^- ")" = 11 ]'
+it "has exactly twelve lenses, one line each" '[ "$(section "$skill" Lenses | grep -c "^- ")" = 12 ]'
 for l in $lenses; do
   it "has the lens: $l" 'section "$skill" Lenses | grep -q "^- $l[^:]*: ."'
 done

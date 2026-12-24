@@ -19,6 +19,7 @@ Input: the folder printed by `scripts/review/diff.sh` (`diff.patch`, `files.txt`
 ## Lenses
 
 - design: whether the change belongs here and fits how the parts interact
+- product: whether it goes against a principle or something the product does not do, as written in `docs/PRODUCT.md`. Quote the line. Items under 「まだ確かめていないこと」 are not grounds for a finding, and a diff that changes the document itself is a new decision, not a violation. Skip this lens when there is no `docs/PRODUCT.md`
 - functionality: whether it does what was intended, including edge cases, failures, and concurrency
 - complexity: whether it is harder to read or more general than the need
 - tests: whether tests cover the changed behavior and would fail if it broke

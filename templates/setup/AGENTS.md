@@ -9,6 +9,8 @@ An index of the **prohibitions and minimum checks** shared by the AI coding agen
 
 See `README.md` (tech stack, directory layout).
 
+If `docs/PRODUCT.md` exists, read it before changing behavior or a screen. It says who the product is for, what it puts first, and what it does not do.
+
 ## Commands
 
 {{COMMANDS}}
