@@ -71,7 +71,7 @@ bash scripts/usage/report.sh [--days N] [record directory]
 - Defaults to the last 7 days and `~/.claude/projects`. Needs bash and jq
 - Shows tokens by model, project, and day, calls by tool, the amount of output per Bash program, files read again and again, and context added by hooks and the like, split into the main session (main) and subagents (sub). The output is in Japanese
 - `edits` is the number of editing tool calls (Edit, Write, and so on) that model made
-- It prints no message text or command arguments. For Bash it prints only the program (such as `npm test`), and counts a chain under its first command. It does print file and directory paths, so check them before sharing
+- It prints no message text or command arguments. For Bash it prints only the program (such as `npm test`), and counts a chain under its first command. It hides words shaped like a key, but a password that looks like an ordinary word, typed as a command, cannot be told apart and is printed. It does print file and directory paths, so check them before sharing
 - The record format is not officially guaranteed, so a Claude Code update can leave numbers out
 
 ## Measuring the review
@@ -85,7 +85,7 @@ bash scripts/evals/review.sh run [--runs N] [--model name] [--case name] <result
 ```
 
 - It calls `claude -p` cases × 2 × N times, so it uses your quota. `--budget` caps the cost of one call (2 dollars by default)
-- Running it again with the same result directory runs only what is missing or failed. Use another directory after changing the model, the skill, or the cases
+- Running it again with the same result directory runs only what is missing or failed. Use another directory after changing the model, the cost cap, the skill, or the cases
 - Only findings marked as must-fix count. A matching place counts as found; the explanation itself is not judged
 
 ## Layout

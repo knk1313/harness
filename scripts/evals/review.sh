@@ -98,14 +98,16 @@ run() {
   command -v claude >/dev/null 2>&1 || die "claude がない"
   mkdir -p "$out" || die "作れない: $out"
   work=$(mktemp -d "${TMPDIR:-/tmp}/harness-eval.XXXXXX") || die "一時フォルダを作れない"
+  work=$(cd "$work" && pwd -P) || die "一時フォルダに入れない"
   trap 'rm -rf "${work:?}"' EXIT
   mkdir -p "$work/plugin/scripts"
   for part in .claude-plugin skills agents commands hooks scripts/review scripts/hooks; do
     cp -R "$root/$part" "$work/plugin/$part" || die "写せない: $part"
   done
-  about="model=$model files=$(cd "$root" && find .claude-plugin skills agents commands hooks scripts/review scripts/hooks evals/diff-review -type f | LC_ALL=C sort | while IFS= read -r part; do printf '%s\n' "$part"; cat "$part"; done | cksum)"
+  jq '{permissions: {deny: .permissions.deny}}' "$root/templates/setup/settings.json" > "$work/settings.json" || die "禁止のルールを写せない"
+  about="model=$model budget=$budget prompt=$(printf '%s\n' "$plain" "$skill" "$schema" | cksum) files=$(cd "$root" && find .claude-plugin skills agents commands hooks scripts/review scripts/hooks evals/diff-review -type f | LC_ALL=C sort | while IFS= read -r part; do printf '%s\n' "$part"; cat "$part"; done | cksum)"
   if [ -f "$out/.about" ]; then
-    [ "$(cat "$out/.about")" = "$about" ] || die "モデル、スキル、ケースのどれかが、この結果のときと違う。別のフォルダを使う: $out"
+    [ "$(cat "$out/.about")" = "$about" ] || die "モデル、費用の上限、頼む文、スキル、ケースのどれかが、この結果のときと違う。別のフォルダを使う: $out"
   else
     [ -z "$(ls "$out"/*.json "$out"/*.failed 2>/dev/null)" ] || die "何で測ったか分からない結果がある。別のフォルダを使う: $out"
     printf '%s\n' "$about" > "$out/.about"
@@ -122,21 +124,21 @@ run() {
         mkdir -p "$here/tmp"
         prepare "$name" "$here/repo"
         prompt=$plain
-        set -- --setting-sources project
+        set -- --setting-sources project --settings "$work/settings.json"
         if [ "$arm" = skill ]; then prompt=$skill; set -- "$@" --plugin-dir "$work/plugin"; fi
         (cd "$here/repo" && TMPDIR="$here/tmp" claude -p "$prompt" "$@" --model "$model" --max-budget-usd "$budget" \
           --no-session-persistence --output-format json --json-schema "$schema" --add-dir "$here/tmp" \
           --permission-mode acceptEdits \
-          --allowedTools Read Grep Glob Write Agent Skill "Bash(bash *diff.sh*)" "Bash(git diff *)" "Bash(git log *)" "Bash(git status *)" "Bash(git show *)" \
+          --allowedTools Read Grep Glob Agent Skill "Bash(bash $work/plugin/scripts/review/diff.sh *)" "Bash(bash \"$work/plugin/scripts/review/diff.sh\" *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git status *)" "Bash(git show *)" \
           </dev/null) > "$here/raw"
+        spent=$(jq -r '.cost // 0' "${answer%.json}.failed" 2>/dev/null || echo 0)
         if jq -e '.structured_output.findings | type == "array"' "$here/raw" >/dev/null 2>&1; then
-          jq '{findings: .structured_output.findings, cost: (.total_cost_usd // 0)}' "$here/raw" > "$answer"
+          jq --argjson before "${spent:-0}" '{findings: .structured_output.findings, cost: ($before + (.total_cost_usd // 0))}' "$here/raw" > "$answer"
           rm -f "${answer%.json}.failed"
           eval "misses_$arm=0"
           echo "終わり: $arm $name $i" >&2
         else
           echo "結果なし: $arm $name $i: $(jq -r '.result // .subtype // empty' "$here/raw" 2>/dev/null | head -n 1 | cut -c 1-200)" >&2
-          spent=$(jq -r '.cost // 0' "${answer%.json}.failed" 2>/dev/null || echo 0)
           jq -n --argjson before "${spent:-0}" --slurpfile raw "$here/raw" '{cost: ($before + ($raw[0].total_cost_usd? // 0))}' > "${answer%.json}.failed" 2>/dev/null \
             || printf '{"cost":%s}\n' "${spent:-0}" > "${answer%.json}.failed"
           eval "misses_$arm=\$((misses_$arm + 1)); count=\$misses_$arm"

@@ -61,6 +61,8 @@ bin="$work/bin"; mkdir "$bin"
 cat > "$bin/claude" <<'F'
 #!/usr/bin/env bash
 printf '%s|%s\n' "$PWD" "$*" | tr '\n' ' ' >> "$CALLS"; echo >> "$CALLS"
+s="$*"; s=${s#*--settings }; s=${s%% *}
+[ "$(jq -c .permissions.deny "$s")" = "$(jq -c .permissions.deny "$TEMPLATE")" ] && echo ok >> "$CALLS.deny"
 case "$*" in *--plugin-dir*)
   d="$*"; d=${d#*--plugin-dir }; d=${d%% *}
   [ -f "$d/skills/diff-review/SKILL.md" ] && [ -f "$d/scripts/review/diff.sh" ] && [ -z "$(find "$d" -name expect.json)" ] && echo ok >> "$CALLS.plugin"
@@ -70,7 +72,7 @@ esac
 echo '{"total_cost_usd":0.25,"structured_output":{"findings":[{"file":"src/list.ts","line":4,"must_fix":true,"what":"x"}]}}'
 F
 chmod +x "$bin/claude"
-export CALLS="$work/calls"
+export CALLS="$work/calls" TEMPLATE="$root/templates/setup/settings.json"
 : > "$CALLS"
 out=$(PATH="$bin:$PATH" bash "$script" run --runs 2 --case pagination "$work/o" 2>/dev/null)
 it "runs both methods the given number of times and grades them" \
@@ -79,9 +81,13 @@ it "loads the plugin only for the skill, and keeps the plugins of the user out o
   '[ "$(grep -c -- "--plugin-dir" "$CALLS")" = 2 ] && [ "$(grep -c -- "--setting-sources project" "$CALLS")" = 4 ]'
 it "does not hint at the case or the method in the folder name" '! cut -d "|" -f 1 "$CALLS" | grep -qE "pagination|plain|skill"'
 it "gives the skill everything it reads, but not the answers of the cases" '[ "$(wc -l < "$CALLS.plugin" | tr -d " ")" = 2 ]'
-it "asks for the skill by name only where it is measured, and gives both the same model, answer form, and read-only tools" '
+it "asks for the skill by name only where it is measured, and gives both the same model, answer form, and tools" '
   [ "$(grep -c "diff-review スキルを使って" "$CALLS")" = 2 ] && [ "$(grep "diff-review スキルを使って" "$CALLS" | grep -c -- "--plugin-dir")" = 2 ] &&
   [ "$(grep -c -- "--model sonnet " "$CALLS")" = 4 ] && [ "$(grep -c -- "--json-schema {\"type\"" "$CALLS")" = 4 ] && [ "$(grep -c -- "--allowedTools Read Grep Glob" "$CALLS")" = 4 ]'
+it "allows writing only through acceptEdits, which stays inside the temporary folders, and running only the copied diff.sh" '
+  ! grep -qE -- "--allowedTools[^|]* Write( |$)" "$CALLS" && ! grep -qF "bash *diff.sh" "$CALLS" &&
+  [ "$(grep -c -- "--permission-mode acceptEdits" "$CALLS")" = 4 ] && [ "$(grep -cE "Bash\(bash /[^ ]*/plugin/scripts/review/diff\.sh \*\)" "$CALLS")" = 4 ]'
+it "loads the deny rules of the setup template, because the settings of the user are left out" '[ "$(wc -l < "$CALLS.deny" | tr -d " ")" = 4 ]'
 it "caps the cost of every call" '[ "$(grep -c -- "--max-budget-usd 2" "$CALLS")" = 4 ]'
 it "works only in temporary copies, and removes them" '! grep -q "^$root|" "$CALLS" && [ ! -e "$(head -n 1 "$CALLS" | cut -d "|" -f 1)" ]'
 : > "$CALLS"
@@ -89,11 +95,13 @@ PATH="$bin:$PATH" bash "$script" run --runs 2 --case pagination "$work/o" >/dev/
 it "does not pay again for a result it already has" '[ ! -s "$CALLS" ]'
 PATH="$bin:$PATH" bash "$script" run --model opus --case pagination "$work/o" >/dev/null 2>"$work/err"; code=$?
 it "refuses to mix results of another model, skill, or case into the same folder" '[ "$code" = 2 ] && grep -q "別のフォルダ" "$work/err" && [ ! -s "$CALLS" ]'
+PATH="$bin:$PATH" bash "$script" run --budget 9 --case pagination "$work/o" >/dev/null 2>"$work/err"; code=$?
+it "refuses to mix results measured under another cost cap" '[ "$code" = 2 ] && grep -q "上限" "$work/err" && [ ! -s "$CALLS" ]'
 out=$(BROKEN_SKILL=1 PATH="$bin:$PATH" bash "$script" run --case pagination "$work/f" 2>/dev/null); code=$?
 it "shows a failed call in the table with its cost, and exits 1, so a method that fails on hard cases does not look better" \
   '[ "$code" = 1 ] && grep -qx "| skill | 1 | 0 / 1 | 0 | 2.00 | 1 |" <<<"$out"'
 out=$(PATH="$bin:$PATH" bash "$script" run --case pagination "$work/f" 2>/dev/null); code=$?
-it "runs only the failed call again" '[ "$code" = 0 ] && grep -qx "| skill | 1 | 1 / 1 | 0 | 0.25 | 0 |" <<<"$out"'
+it "runs only the failed call again, and keeps the cost of the failure in the total" '[ "$code" = 0 ] && grep -qx "| skill | 1 | 1 / 1 | 0 | 2.25 | 0 |" <<<"$out"'
 : > "$CALLS"
 BROKEN_SKILL=1 PATH="$bin:$PATH" bash "$script" run --runs 5 --case pagination "$work/g" >/dev/null 2>&1; code=$?
 it "stops after three failures in a row of one method, even when the other keeps working" '[ "$code" = 2 ] && [ "$(grep -c -- "--plugin-dir" "$CALLS")" = 3 ]'
