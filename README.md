@@ -47,6 +47,7 @@ Claude Codeで開発するための、コマンドの集まりです。
 | [verify-app](skills/verify-app/SKILL.md) | アプリを実際に動かして、変更した機能を証拠つきで確かめる。手順がなければ `docs/verify.md` に書く |
 | [prototype](skills/prototype/SKILL.md) | 1つの疑問に答えるための、捨てる試作を作る。見た目、操作感、ロジック、技術の実現性、構成の5種類で、作り方と確かめ方を変える |
 | [design-handoff](skills/design-handoff/SKILL.md) | 上位モデルで設計して計画ファイルに書き、実装を [implementer](agents/implementer.md) に渡す |
+| [bug-fix](skills/bug-fix/SKILL.md) | 再現してから原因を証拠で絞り、最小の修正をして、同じ手順で確かめる。再現できないものを、直したことにしない |
 | [product-doc](skills/product-doc/SKILL.md) | プロダクトの原則を、リポジトリの調査と数問の確認から `docs/PRODUCT.md` にまとめる。あれば、レビューと設計がこれを読む |
 | [create-pr](skills/create-pr/SKILL.md) | リポジトリの手順とPRのテンプレートに沿って、PRを作る・更新する |
 | [session-retro](skills/session-retro/SKILL.md) | 終わった作業の記録から、つまずいた所と、仕組みの直し方を出す。直すのは、選ばれたものだけ |
