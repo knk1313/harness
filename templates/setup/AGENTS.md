@@ -17,7 +17,7 @@ If `docs/PRODUCT.md` exists, read it before changing behavior or a screen. It sa
 
 ## Verify before finishing
 
-Before replying "done", run the tests, lint, and build from the table above, and write the results in the reply. After changing a screen, open it and check. If a check could not be run, say so.
+Before replying "done", run the tests, lint, and build from the table above, and write the results in the reply. After changing a screen, open it and check. If `docs/verify.md` exists, follow it after a change that alters behavior. If a check could not be run, say so.
 
 Before opening a PR, review the diff in a fresh context (in Claude Code, `/code-review`; for changes that touch auth or input handling, also `/security-review`). If the same finding keeps recurring, add it here as a rule.
 

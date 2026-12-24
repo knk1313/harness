@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/../lib.sh"
+skill="$root/skills/verify-app/SKILL.md"
+template="$root/templates/setup/AGENTS.md"
+handoff="$root/skills/design-handoff/SKILL.md"
+section() { awk -v h="$2" '/^```/{c=!c} !c&&/^## /{f=index($0,h)>0;next} f' "$1"; }
+body() { awk '/^---$/{n++;next} n>=2' "$skill"; }
+
+group "verify-app"
+it "is written in English, apart from the description and the document template" \
+  '! body | awk "/^\`\`\`/{f=!f;next} !f" | LC_ALL=C grep -q "[^ -~]"'
+it "uses what the repository already has before adding anything" 'section "$skill" "Find" | grep -q "Use what is there first"'
+it "does not write a second document when one already does the job" 'section "$skill" "Find" | grep -q "do not write \`docs/verify.md\` beside it"'
+for h in 起動 使える状態の見分け方 操作 証拠 片付け 確かめる機能; do
+  it "the document has the section $h" 'grep -qx "## $h" "$skill"'
+done
+it "runs the steps once before handing the document over" 'section "$skill" "Write" | grep -q "Run the whole document once"'
+it "keeps the document in docs/, so agents other than Claude Code read it too" 'section "$skill" "Write" | grep -q "docs/verify.md"'
+it "drives the path a user takes, not an internal shortcut" 'section "$skill" "Check" | grep -q "the way a user reaches it"'
+it "checks the state before and after, and the side effects, not only the last screen" 'section "$skill" "Check" | grep -q "before and after" && section "$skill" "Check" | grep -q "side effects"'
+it "also tries one case next to the change that must not have changed" 'section "$skill" "Check" | grep -q "must not have changed"'
+it "touches no production data and no outside service" 'section "$skill" "Check" | grep -q "No production data"'
+it "stops only what it started, and keeps the evidence" 'section "$skill" "Check" | grep -q "Stop only what you started" && section "$skill" "Check" | grep -q "keep the evidence"'
+it "looks at a screenshot before calling it evidence, because a blank one also saves without an error" 'section "$skill" "Check" | grep -q "Open every screenshot"'
+it "does not count a passing build or an unclear result as verified" 'section "$skill" "Report" | grep -q "does not count" && section "$skill" "Report" | grep -q "unclear"'
+it "reports what was not checked" 'section "$skill" "Report" | grep -q "not checked"'
+it "asks the user only for what an agent cannot operate, with exact steps" 'section "$skill" "Report" | grep -q "exact steps"'
+it "fixes nothing it finds unless that was the task" 'section "$skill" "Report" | grep -q "Do not fix"'
+it "does not commit evidence, because a picture can show private data" 'section "$skill" "Report" | grep -q "Do not commit the evidence"'
+
+group "つなぎ"
+it "the AGENTS.md template follows the document after a change of behavior, only if it exists" \
+  'section "$template" "Verify before finishing" | grep -q "If \`docs/verify.md\` exists, follow it"'
+it "design-handoff takes the check from the document, only if it exists" \
+  'section "$handoff" "Decide the finished state first" | grep -q "If \`docs/verify.md\` exists"'
+
+finish
