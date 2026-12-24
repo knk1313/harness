@@ -54,7 +54,7 @@ if has README.md; then
 fi
 if has package.json; then
   name=$(jq -r '.name // ""' package.json); repo=$(basename "$(git rev-parse --show-toplevel)")
-  [ "$name" = "$repo" ] && ok "package.json の name がリポジトリ名" || ng "package.json の name ($name) がリポジトリ名 ($repo) と違う"
+  [ "${name#@*/}" = "$repo" ] && ok "package.json の name がリポジトリ名" || ng "package.json の name ($name) がリポジトリ名 ($repo) と違う"
   for k in description repository; do jq -e ".$k" package.json >/dev/null && ok "package.json の $k" || ng "package.json に $k がない"; done
   jq -e ".license" package.json >/dev/null && ok "package.json の license" || na "package.json に license がない（OSS にするときだけ）"
 fi
