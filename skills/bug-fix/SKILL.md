@@ -7,7 +7,7 @@ description: "原因がまだ分からないバグ（落ちる、固まる、遅
 
 Find the cause with evidence, fix that, and show it with the steps that showed the bug. A bug that comes back was usually fixed at a guess.
 
-Reply in the user's language. **Do not change product code before you have seen the bug**, except for recording added to find it. If the user asks only for the cause, stop after step 2.
+Reply in the user's language. **Do not change product code before you have seen the bug**, except for recording added to find it. If the user asks only for the cause, stop after step 2, take out the recording and the trial changes, and report.
 
 ## 1. Reproduce
 
@@ -23,7 +23,7 @@ When it does not appear, add recording at the points that would tell the causes 
 
 ## 2. Narrow down the cause
 
-1. Write two to four possible causes, each with what would be seen if it were true and what would be seen if not. Take one from what changed recently (`git bisect` when a good version is known)
+1. Write two to four possible causes, each with what would be seen if it were true and what would be seen if not. Take one from what changed recently (`git bisect` when a good version is known, in a separate clone in the temp directory so that the working tree of the user stays as it is)
 2. Test first the one that splits the rest best, not the one that is easiest to fix. Decide by running it, not by reading the code and finding it plausible
 3. When a cause is rejected, undo what was changed to test it, and note the result in one line
 4. Call it the cause only when you can turn the bug on and off with it, and it explains everything that was seen, including why it appears only sometimes
