@@ -22,6 +22,7 @@ Decide from the table which `missing` items to add, and show the user a list. If
 | `AGENTS.md`, `CLAUDE.md` | Always |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Always |
 | Permissions and the sandbox in `.claude/settings.json` | Always |
+| `docs/PRODUCT.md` | Never from here, even when the user says "everything". It needs research and answers from the user, so if it is missing, suggest the `product-doc` skill in the report |
 
 Never rewrite or delete an existing file, because it holds what the user added. Handle it in one of three ways.
 

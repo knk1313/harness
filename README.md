@@ -46,6 +46,7 @@ Claude Codeで開発するための、コマンドの集まりです。
 | [diff-review](skills/diff-review/SKILL.md) | 差分を決まった観点でレビューする。`/harness:review` もこれを読む |
 | [prototype](skills/prototype/SKILL.md) | 1つの疑問に答えるための、捨てる試作を作る。見た目、操作感、ロジック、技術の実現性、構成の5種類で、作り方と確かめ方を変える |
 | [design-handoff](skills/design-handoff/SKILL.md) | 上位モデルで設計して計画ファイルに書き、実装を [implementer](agents/implementer.md) に渡す |
+| [product-doc](skills/product-doc/SKILL.md) | プロダクトの原則を、リポジトリの調査と数問の確認から `docs/PRODUCT.md` にまとめる。あれば、レビューと設計がこれを読む |
 | [create-pr](skills/create-pr/SKILL.md) | リポジトリの手順とPRのテンプレートに沿って、PRを作る・更新する |
 | [session-retro](skills/session-retro/SKILL.md) | 終わった作業の記録から、つまずいた所と、仕組みの直し方を出す。直すのは、選ばれたものだけ |
 
