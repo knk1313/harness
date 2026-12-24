@@ -16,6 +16,8 @@ it "keeps private text out of the recording it adds" 'section "$skill" "Reproduc
 it "lists more than one cause before testing any" 'section "$skill" "Narrow" | grep -q "two to four"'
 it "decides by what happened when it ran, and undoes the change of a rejected cause" \
   'section "$skill" "Narrow" | grep -q "by running" && section "$skill" "Narrow" | grep -q "undo"'
+it "expects that one symptom can have several causes" 'section "$skill" "Narrow" | grep -q "several causes.*switch each one alone"'
+it "says what becomes of data that the bug has already damaged" 'section "$skill" "Fix" | grep -q "already damaged"'
 it "leaves no recording or trial change behind when only the cause was asked for" 'body | grep -q "stop after step 2, take out the recording"'
 it "does not move the working tree of the user while searching the history" 'section "$skill" "Narrow" | grep -q "git bisect.*separate clone"'
 it "confirms the cause by switching the bug on and off" 'section "$skill" "Narrow" | grep -q "on and off"'
