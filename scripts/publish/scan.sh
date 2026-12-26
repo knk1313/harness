@@ -24,7 +24,7 @@ KEYS='(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|sk-(ant
 V='[^][:space:]"'\''$<>(){},;[]'
 NAME='^[+[:space:]]*(- +|(export|ENV|ARG) +)?[A-Za-z0-9_.-]*(api[_-]?key|secret|token|password|passwd)[A-Za-z0-9_-]*'
 BARE="$NAME((=|: +)$V{8,}| +=[[:space:]]*$V{4,}[0-9]$V{3,})[[:space:]]*(#.*)?\$"
-past() { git log -p --all -G"$1" --pretty=format:'commit %h %s' -i 2>/dev/null | grep -E "^commit |^\+.*" | grep -iE "^commit |$1" | grep -B1 -E '^\+' | lim 30 || true; }
+past() { git log -p --all -G"$1" --pretty=format:'commit %h %s' -i 2>/dev/null | grep -aE "^commit |^\+.*" | grep -aiE "^commit |$1" | grep -a -B1 -E '^\+' | lim 30 || true; }
 echo "## 鍵・トークンらしい文字列（現在のファイル）"
 git grep -nIiE "$KEYS" -- "${EXCL[@]}" | lim 20 || true
 echo
@@ -44,7 +44,7 @@ echo "## メールアドレス（現在のファイル。example.* と noreply �
 git grep -nIhoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' -- "${EXCL[@]}" | sed 's/^[0-9]*://' | grep -viE '@(example\.(com|jp|org|net)|users\.noreply\.github\.com|noreply\.|anthropic\.com)' | sort | uniq -c | sort -rn | lim 20 || true
 echo
 echo "## 実在しうる電話番号（見本は 000-0000-0000 の形にする）"
-git grep -nIE '(^|[^0-9])0[1-9]0?-?[0-9]{2,4}-[0-9]{3,4}([^0-9]|$)' -- "${EXCL[@]}" | grep -vE '000-0000|0000-0000' | lim 20 || true
+LC_ALL=C git grep -nIE '(^|[^0-9])0[1-9]0?-?[0-9]{2,4}-[0-9]{3,4}([^0-9]|$)' -- "${EXCL[@]}" | LC_ALL=C grep -avE '000-0000|0000-0000' | lim 20 || true
 echo
 echo "## ローカルの絶対パス・ユーザー名"
 git grep -nIE "/Users/[A-Za-z0-9_-]+|C:\\\\Users\\\\|/home/[a-z0-9_-]+/" -- "${EXCL[@]}" | lim 20 || true

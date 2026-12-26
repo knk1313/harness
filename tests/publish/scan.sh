@@ -71,6 +71,24 @@ it "many unquoted candidates do not push a real key out of the list, because eac
   'section "鍵・トークンらしい文字列（現在" | grep -q "^z.txt:1:" && section "引用符のない秘密らしい値（現在" | grep -q "ほか"'
 it "the scan says that gitleaks did not run when it is not installed" \
   'command -v gitleaks >/dev/null 2>&1 || grep -q "gitleaks がない" <<<"$out"'
+
+group "UTF-8 でない文字を含むファイル"
+sjis="$work/sjis"
+mkdir -p "$sjis" && cd "$sjis" && git init -q .
+printf '\216\122\223\143,090-1234-5678\n' > members.csv
+printf 'password="hunter2hunter2" # \226\173\224\324\n' > old.ini
+git add -A && git commit -qm add
+git rm -q old.ini && git commit -qm remove
+utf8=""
+for l in C.UTF-8 en_US.UTF-8; do
+  if [ "$(printf '\343\201\202' | LC_ALL=$l wc -m 2>/dev/null | tr -d ' ')" = 1 ]; then utf8=$l; break; fi
+done
+out=$(LC_ALL=$utf8 bash "$scan" "$sjis" 2>/dev/null)
+it "a UTF-8 locale is there for these cases, because in the C locale grep never takes the bytes for binary" '[ -n "$utf8" ]'
+it "the scan finds a phone number in a Shift_JIS file, because a customer list saved by Excel is in that encoding and grep drops a line it takes for binary" \
+  'export LC_ALL=C; section "実在しうる電話番号" | grep -aq "^members.csv:1:.*090-1234-5678"'
+it "the scan finds a key in the history on a line that is not UTF-8 (not checked on macOS, whose regular expressions may stop at such bytes)" \
+  'export LC_ALL=C; [ "$(uname)" = Darwin ] || section "鍵・トークンらしい文字列（履歴" | grep -aq "hunter2hunter2"'
 cd "$root"
 
 finish
