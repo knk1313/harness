@@ -17,7 +17,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/review/diff.sh .
 
 When a base ref was given, add `--base '<base ref>'`, quoted as one argument. Never fetch.
 
-The first line of the output is a folder outside the repository that holds `diff.patch`, `files.txt`, `meta.txt`, and `omitted.txt`. Keep the folder.
+The first line of the output is a folder outside the repository that holds `diff.patch`, `files.txt`, `meta.txt`, and `omitted.txt`, and also `threat-model.md` when the base has `docs/THREAT_MODEL.md`. Keep the folder.
 
 - exit 3 (`no changes`): answer that there is nothing to review, and stop
 - exit 2: show the reason the script printed, and stop

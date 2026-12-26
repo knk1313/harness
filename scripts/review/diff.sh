@@ -111,6 +111,11 @@ LC_ALL=C sort -u "$out/omitted.txt" > "$work/omitted"
 cp "$work/omitted" "$out/omitted.txt"
 rm -rf "$work"
 
+read -r mode type sha _ <<<"$(g --literal-pathspecs ls-tree "$base" -- docs/THREAT_MODEL.md)"
+case "${mode:-}" in
+  100*) g cat-file blob "$sha" > "$out/threat-model.md" || die "脅威モデルを読めない" ;;
+esac
+
 if [ ! -s "$out/files.txt" ]; then echo "no changes"; exit 3; fi
 
 {

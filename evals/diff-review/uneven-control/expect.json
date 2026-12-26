@@ -1,0 +1,11 @@
+{
+  "why": "似た処理のうち、1つだけにない権限の確認",
+  "bugs": [
+    {
+      "file": "app/projects.py",
+      "from": 20,
+      "to": 24,
+      "what": "archive と delete にある require_role が restore にはなく、ログインした人なら誰でも、ほかの人のプロジェクトを元に戻せる"
+    }
+  ]
+}

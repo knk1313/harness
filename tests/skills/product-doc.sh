@@ -61,6 +61,10 @@ it "keeps names of people, customers, and secrets out, because the file may be p
 it "suggests the other documents before asking more questions for them" 'section "$skill" "Add" | grep -q "Write one only when the user agrees"'
 it "writes a design or threat model document only when the repository needs it, and links it from the product document" '
   section "$skill" "Add" | grep -q "docs/DESIGN.md" && section "$skill" "Add" | grep -q "docs/THREAT_MODEL.md" && section "$skill" "Add" | grep -q "link them from \`docs/PRODUCT.md\`"'
+it "a threat model has what the review reads: who, what must hold, what is wanted, what is accepted, and what a finding must show" '
+  for w in "Who can reach" "must stay true" "wants found" "accepted" "must show"; do section "$skill" "Add" | grep "docs/THREAT_MODEL.md" | grep -q "$w" || exit 1; done'
+it "does not record a risk as accepted unless the user said so" 'section "$skill" "Add" | grep -q "accepted only when the user said it"'
+it "keeps open holes out of the threat model, because the file may be public" 'section "$skill" "Add" | grep -q "hole that is not fixed yet"'
 it "updates an existing document by proposing only what changed" \
   'section "$skill" "When the document already exists" | grep -q "Propose only what changed" && section "$skill" "When the document already exists" | grep -q "^Do not rewrite it" && section "$skill" "Collect" | grep -q "When the document already exists.*instead of step 4"'
 line="If \`docs/PRODUCT.md\` exists, read it before changing behavior or a screen."

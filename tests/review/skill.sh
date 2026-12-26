@@ -35,7 +35,26 @@ it "has exactly twelve lenses, one line each" '[ "$(section "$skill" Lenses | gr
 for l in $lenses; do
   it "has the lens: $l" 'section "$skill" Lenses | grep -q "^- $l[^:]*: ."'
 done
-it "keeps the security lens brief" 'section "$skill" Lenses | grep -q "^- security (brief)"'
+it "keeps the security lens brief, and puts how to look in its own section" \
+  'section "$skill" Lenses | grep -q "^- security (brief).*Security section"'
+
+group "セキュリティ"
+it "looks first at what the removed lines guaranteed" 'section "$skill" Security | grep -qi "removed lines first.*guarantee"'
+it "compares new code with its siblings, because no line of a missing check looks wrong" \
+  'section "$skill" Security | grep -qi "sibling" && section "$skill" Security | grep -qi "missing"'
+it "looks at whether a failed check denies" 'section "$skill" Security | grep -qi "error.*deny"'
+it "reports only with an attacker, an input or data, a path, a control, and a gain, so that hardening advice stays out" '
+  for w in "who" "path" "control" "gains"; do section "$skill" Security | grep "^Report" | grep -qi "$w" || exit 1; done'
+it "accepts a control that sits elsewhere on the path" 'section "$skill" Security | grep -qi "control elsewhere on the path"'
+it "reads the threat model from the folder, never from the working tree" \
+  'section "$skill" Security | grep -q "threat-model.md" && section "$skill" Security | grep -q "not .docs/THREAT_MODEL.md. in the working tree"'
+it "drops what the threat model accepts, except a serious hole, which names the entry it goes against" \
+  'section "$skill" Security | grep -qi "accepted.*drop" && section "$skill" Security | grep -qi "serious.*name the entry"'
+it "lets the user confirm when the diff touches the threat model, also when the base has none" 'section "$skill" Security | grep -q "^When the diff adds, edits, or deletes .docs/THREAT_MODEL.md.*FYI"'
+it "does the review without a threat model" 'section "$skill" Security | grep -qi "without one"'
+for s in Find Verify; do
+  it "the $s stage is given the threat model" 'section "$skill" Flow | grep "^| $s |" | grep -q "threat-model.md. if it exists"'
+done
 
 group "重大度と確度"
 it "has exactly four severities" '[ "$(section "$skill" "Severity and confidence" | grep -c "^- ")" = 4 ]'
@@ -53,6 +72,25 @@ it "Rank runs on opus and writes ranked.json" 'stage Rank opus ranked.json'
 it "starts each stage as a new subagent with a fresh context" 'section "$skill" Flow | grep -qi "new subagent" && section "$skill" Flow | grep -qi "fresh context"'
 it "hands over through the files only, never the conversation of an earlier stage" 'section "$skill" Flow | grep -qi "never.*conversation"'
 it "without subagents, does the stages itself in the same order and says so" 'section "$skill" Flow | grep -qi "without subagents.*same order.*say"'
+it "Verify sorts each finding into confirmed, unconfirmed, or dropped" \
+  'for k in Confirmed Unconfirmed Dropped; do section "$skill" Verify | grep -q "^- $k: ." || exit 1; done'
+it "Verify keeps a finding apart, instead of dropping it, when the code that decides cannot be read" \
+  'section "$skill" Verify | grep "^- Unconfirmed" | grep -qi "cannot read.*name"'
+it "asks for both paths of a rename, because the changed files list both" 'section "$skill" Find | grep -q "rename.*both paths"'
+it "a second Find adds to the results of the first, instead of replacing them" \
+  'section "$skill" Flow | grep -qi "give it the printed list" && section "$skill" Find | grep -qi "given a list.*keep what.*already hold"'
+it "Verify also drops what the threat model rules out" 'section "$skill" Verify | grep "^- Dropped" | grep -q "threat model rules it out"'
+it "keeps a finding of medium confidence among the confirmed ones unless the deciding step cannot be read" \
+  'section "$skill" Verify | grep "^- Confirmed" | grep -q "medium"'
+it "Verify confirms a missing check from the siblings, instead of leaving it open because a wrapper is not in the repository" \
+  'section "$skill" Verify | grep "^- Unconfirmed" | grep -qi "siblings.*enough"'
+it "gives a line of the new version to a finding about a line that is gone" 'section "$skill" Find | grep -qi "removed.*where it should be"'
+it "Verify gives the line that shows a dropped finding is wrong, so that the user can check the check" \
+  'section "$skill" Verify | grep "^- Dropped" | grep -qi "path:line"'
+it "Find lists the files it read to the end, and the script compares them with the changed files" \
+  'section "$skill" Find | grep -q "reviewed.txt.*to the end" && section "$skill" Flow | grep -qF "\${CLAUDE_PLUGIN_ROOT}/scripts/review/coverage.sh"'
+it "gives files that were not read to one more Find, then reports what is left as an incomplete review" \
+  'section "$skill" Flow | grep -qi "exit 4.*once" && section "$skill" Output | grep -q "^With files left unread.*未完了"'
 it "Verify drops a finding whose triggering input or state cannot be stated, and the count is reported" \
   'section "$skill" Verify | grep -qi "input or state" && section "$skill" Verify | grep -qi "drop" && section "$skill" Output | grep -qi "dropped"'
 
@@ -65,5 +103,12 @@ done
 it "only presents the fix" 'section "$skill" Output | grep -q "^7\. 直し案.*not applied"'
 it "with no finding, says なし and states the base, the file count, and what was omitted" \
   'section "$skill" Output | grep "なし" | grep -q "base.*number of files.*omitted"'
+
+it "never writes なし alone when files were left unread" 'section "$skill" Output | grep "なし" | grep -q "every file was read"'
+it "still shows unconfirmed findings under なし" 'section "$skill" Output | grep "なし" | grep -q "any unconfirmed"'
+it "states the assumed attacker in the output when there is no threat model" 'section "$skill" Output | grep -q "no threat model.*attacker"'
+it "shows unconfirmed findings apart from the findings, with what would decide them" \
+  'section "$skill" Output | grep "確認できなかった指摘" | grep -qi "decide"'
+it "shows each dropped finding in one line with its reason" 'section "$skill" Output | grep -qi "dropped.*one line each.*reason"'
 
 finish

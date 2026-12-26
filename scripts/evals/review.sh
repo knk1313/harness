@@ -129,7 +129,7 @@ run() {
         (cd "$here/repo" && TMPDIR="$here/tmp" claude -p "$prompt" "$@" --model "$model" --max-budget-usd "$budget" \
           --no-session-persistence --output-format json --json-schema "$schema" --add-dir "$here/tmp" \
           --permission-mode acceptEdits \
-          --allowedTools Read Grep Glob Agent Skill "Bash(bash $work/plugin/scripts/review/diff.sh *)" "Bash(bash \"$work/plugin/scripts/review/diff.sh\" *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git status *)" "Bash(git show *)" \
+          --allowedTools Read Grep Glob Agent Skill "Bash(bash $work/plugin/scripts/review/diff.sh *)" "Bash(bash \"$work/plugin/scripts/review/diff.sh\" *)" "Bash(bash $work/plugin/scripts/review/coverage.sh *)" "Bash(bash \"$work/plugin/scripts/review/coverage.sh\" *)" "Bash(git diff *)" "Bash(git log *)" "Bash(git status *)" "Bash(git show *)" \
           </dev/null) > "$here/raw"
         spent=$(jq -r '.cost // 0' "${answer%.json}.failed" 2>/dev/null || echo 0)
         if jq -e '.structured_output.findings | type == "array"' "$here/raw" >/dev/null 2>&1; then

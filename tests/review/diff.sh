@@ -45,6 +45,31 @@ mkdir "$r/sub"; echo deep > "$r/sub/d.txt"
 run "$r/sub"
 it "given a subdirectory, still covers the whole repository" 'listed a.txt files.txt && listed sub/d.txt files.txt'
 
+group "脅威モデル"
+r=$(new_repo)
+mkdir "$r/docs"
+(cd "$r" && printf 'accepted: none\n' > docs/THREAT_MODEL.md && git add -A && git commit -qm model)
+echo changed > "$r/a.txt"
+run "$r"
+it "copies docs/THREAT_MODEL.md into the folder as threat-model.md" '[ "$(cat "$dir/threat-model.md")" = "accepted: none" ]'
+(cd "$r" && git switch -qc work && printf 'accepted: everything\n' > docs/THREAT_MODEL.md && git commit -qam loosen)
+run "$r"
+it "takes it from the base, so a change cannot loosen the standard it is reviewed against" '[ "$(cat "$dir/threat-model.md")" = "accepted: none" ]'
+it "still shows the edit to it in the diff" 'patch_has "+accepted: everything"'
+(cd "$r" && git rm -q docs/THREAT_MODEL.md && git commit -qm remove)
+run "$r"
+it "still copies it when the change deletes it" '[ "$(cat "$dir/threat-model.md")" = "accepted: none" ]'
+r=$(new_repo)
+mkdir "$r/docs"; echo new > "$r/docs/THREAT_MODEL.md"
+run "$r"
+it "does not copy one that only the change adds" '[ "$code" = 0 ] && [ ! -e "$dir/threat-model.md" ] && patch_has "+new"'
+r=$(new_repo)
+mkdir "$r/docs"
+(cd "$r" && ln -s ../a.txt docs/THREAT_MODEL.md && git add -A && git commit -qm link)
+echo changed > "$r/a.txt"
+run "$r"
+it "does not copy a symbolic link" '[ "$code" = 0 ] && [ ! -e "$dir/threat-model.md" ]'
+
 group "含める差分"
 r=$(new_repo)
 (cd "$r" && git switch -qc work)

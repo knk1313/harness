@@ -43,7 +43,7 @@ Claude Codeで開発するための、コマンドの集まりです。
 | スキル | 内容 |
 | --- | --- |
 | [idea-sparring](skills/idea-sparring/SKILL.md) | 「こういうの作りたい」を、設計の前に壁打ちして構想メモ1枚にまとめる。「作らない」も結論に含める |
-| [diff-review](skills/diff-review/SKILL.md) | 差分を決まった観点でレビューする。`/harness:review` もこれを読む |
+| [diff-review](skills/diff-review/SKILL.md) | 差分を決まった観点でレビューする。`docs/THREAT_MODEL.md` があれば、変更前の版を基準に使う。読み切れなかったファイルがあれば、未完了と返す。`/harness:review` もこれを読む |
 | [verify-app](skills/verify-app/SKILL.md) | アプリを実際に動かして、変更した機能を証拠つきで確かめる。手順がなければ `docs/verify.md` に書く |
 | [prototype](skills/prototype/SKILL.md) | 1つの疑問に答えるための、捨てる試作を作る。見た目、操作感、ロジック、技術の実現性、構成の5種類で、作り方と確かめ方を変える |
 | [design-handoff](skills/design-handoff/SKILL.md) | 上位モデルで設計して計画ファイルに書き、実装を [implementer](agents/implementer.md) に渡す |
