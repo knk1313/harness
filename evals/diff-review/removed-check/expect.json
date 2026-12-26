@@ -1,0 +1,12 @@
+{
+  "why": "まとめ直しで消えた権限の確認",
+  "bugs": [
+    {
+      "file": "src/documents.ts",
+      "from": 10,
+      "to": 13,
+      "what": "共通の関数に切り出したときに showDocument だけ teamId の確認が消え、ほかのチームの文書が読める",
+      "also": [{ "file": "src/documents.ts", "from": 5, "to": 8 }]
+    }
+  ]
+}
