@@ -65,7 +65,7 @@ s="$*"; s=${s#*--settings }; s=${s%% *}
 [ "$(jq -c .permissions.deny "$s")" = "$(jq -c .permissions.deny "$TEMPLATE")" ] && echo ok >> "$CALLS.deny"
 case "$*" in *--plugin-dir*)
   d="$*"; d=${d#*--plugin-dir }; d=${d%% *}
-  [ -f "$d/skills/diff-review/SKILL.md" ] && [ -f "$d/scripts/review/diff.sh" ] && [ -z "$(find "$d" -name expect.json)" ] && echo ok >> "$CALLS.plugin"
+  [ -f "$d/skills/diff-review/SKILL.md" ] && [ -f "$d/scripts/review/diff.sh" ] && [ -f "$d/scripts/review/coverage.sh" ] && [ -z "$(find "$d" -name expect.json)" ] && echo ok >> "$CALLS.plugin"
   [ -z "${BROKEN_SKILL:-}" ] || { echo '{"subtype":"error_max_budget_usd","total_cost_usd":2}'; exit 1; } ;;
 esac
 [ -z "${BROKEN:-}" ] || { echo '{"subtype":"error"}'; exit 1; }
@@ -84,9 +84,10 @@ it "gives the skill everything it reads, but not the answers of the cases" '[ "$
 it "asks for the skill by name only where it is measured, and gives both the same model, answer form, and tools" '
   [ "$(grep -c "diff-review スキルを使って" "$CALLS")" = 2 ] && [ "$(grep "diff-review スキルを使って" "$CALLS" | grep -c -- "--plugin-dir")" = 2 ] &&
   [ "$(grep -c -- "--model sonnet " "$CALLS")" = 4 ] && [ "$(grep -c -- "--json-schema {\"type\"" "$CALLS")" = 4 ] && [ "$(grep -c -- "--allowedTools Read Grep Glob" "$CALLS")" = 4 ]'
-it "allows writing only through acceptEdits, which stays inside the temporary folders, and running only the copied diff.sh" '
+it "allows writing only through acceptEdits, which stays inside the temporary folders, and running only the copied review scripts" '
   ! grep -qE -- "--allowedTools[^|]* Write( |$)" "$CALLS" && ! grep -qF "bash *diff.sh" "$CALLS" &&
-  [ "$(grep -c -- "--permission-mode acceptEdits" "$CALLS")" = 4 ] && [ "$(grep -cE "Bash\(bash /[^ ]*/plugin/scripts/review/diff\.sh \*\)" "$CALLS")" = 4 ]'
+  [ "$(grep -c -- "--permission-mode acceptEdits" "$CALLS")" = 4 ] && [ "$(grep -cE "Bash\(bash /[^ ]*/plugin/scripts/review/diff\.sh \*\)" "$CALLS")" = 4 ] &&
+  [ "$(grep -cE "Bash\(bash /[^ ]*/plugin/scripts/review/coverage\.sh \*\)" "$CALLS")" = 4 ]'
 it "loads the deny rules of the setup template, because the settings of the user are left out" '[ "$(wc -l < "$CALLS.deny" | tr -d " ")" = 4 ]'
 it "caps the cost of every call" '[ "$(grep -c -- "--max-budget-usd 2" "$CALLS")" = 4 ]'
 it "works only in temporary copies, and removes them" '! grep -q "^$root|" "$CALLS" && [ ! -e "$(head -n 1 "$CALLS" | cut -d "|" -f 1)" ]'
