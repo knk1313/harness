@@ -101,9 +101,11 @@ When the condition holds, suggest these in the report. Write one only when the u
 | File | When | What it holds |
 | --- | --- | --- |
 | `docs/DESIGN.md` | There are screens, and no design system or guide already covers them | How it should look and behave, and what to avoid |
-| `docs/THREAT_MODEL.md` | It handles secrets, sign-in, other people's data, or input from strangers | What is protected, from whom, and what is accepted as a risk |
+| `docs/THREAT_MODEL.md` | It handles secrets, sign-in, other people's data, or input from strangers | Who can reach the product and what they control; what is protected; the rules that must stay true, each with the file that enforces it; the holes the user wants found first; what is accepted as a risk, with the reason; what a finding must show |
 
 In that round, "the document" is the new file: use the "What it holds" column as the outline instead of the form in step 4.
+
+`diff-review` reads the threat model and drops findings about an accepted risk, so write a risk as accepted only when the user said it. Leave out a hole that is not fixed yet: tell the user instead.
 
 If a design system covers the screens, link to it instead of copying it.
 
