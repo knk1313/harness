@@ -106,6 +106,28 @@ it "git checkout -- and git checkout . are denied" \
   'in_layer deny "Bash(git checkout -- *)" && in_layer deny "Bash(git checkout .)"'
 it "git checkout <rev> -- <path> is denied, because it discards uncommitted changes without a prompt and runs outside the sandbox" \
   'in_layer deny "Bash(git checkout * -- *)"'
+it "git checkout -b is the only allowed form of git checkout, because creating a branch without force keeps uncommitted changes" \
+  'in_layer allow "Bash(git checkout -b *)" && [ "$(jq "[.permissions.allow[]|select(startswith(\"Bash(git checkout\"))]|length" "$tpl")" = 1 ]'
+for c in "git checkout main" "git checkout src/a.ts" "git checkout HEAD src/a.ts"; do
+  it "$c matches no rule, because a rule cannot tell a branch from a path whose changes would be discarded, so the permission mode decides it" '! matched "$c"'
+done
+it "an older template's git checkout allow is retired, so setup narrows it in repositories that already have it" \
+  'jq -e ".permissions.allow | index(\"Bash(git checkout *)\") != null" "$root/templates/setup/retired.json" >/dev/null'
+for c in "git checkout -f" "git checkout -f main" "git checkout main -f" "git checkout --force main" "git checkout -b x -f" "git checkout -b x --force main"; do
+  it "$c is denied, because it discards uncommitted changes, even next to -b, which is allowed without a prompt" 'matched "$c" deny'
+done
+for c in "git checkout -b feat/x" "git checkout -b fix/a-f origin/main"; do
+  it "$c stays allowed, because the force denies must not catch a branch name" 'matched "$c" allow && ! matched "$c" deny'
+done
+for c in "git switch -f main" "git switch main -f" "git switch --force main" "git switch main --force" "git switch --discard-changes main" "git switch main --discard-changes"; do
+  it "$c is denied, because it discards uncommitted changes and git switch is allowed without a prompt" 'matched "$c" deny'
+done
+for c in "git switch -qf main" "git switch --disc main" "git checkout -b x -qf"; do
+  it "limit: $c is still allowed and discards uncommitted changes, because only the usual spellings are denied and chasing bundled or shortened options never ends" 'matched "$c" allow && ! matched "$c" deny'
+done
+for c in "git switch main" "git switch -c feat/x" "git switch -c fix/a-f" "git switch -"; do
+  it "$c stays allowed, because git refuses a switch that would overwrite uncommitted changes" 'matched "$c" allow && ! matched "$c" deny'
+done
 
 for c in "git push origin main --tags" "git push origin main --no-verify" "git push origin main feat/x" "git push origin master --tags" "git push origin HEAD:main --tags" "git push origin refs/heads/main" "git push origin HEAD:refs/heads/main" "git push origin refs/heads/master --tags" \
   "git push -uf origin feat/x" "git push origin -uf feat/x" "git push -d origin feat/x" "git push origin -d feat/x" "git push --mirror" "git push origin --mirror" "git push --prune origin" "git push origin --prune" "git push --all" "git push origin --all"; do
@@ -195,26 +217,32 @@ it "it does not fail when the sandbox is unavailable, so setup does not lock out
   '[ "$(sb .failIfUnavailable)" = null ]'
 it "it allows only GitHub and the main package registries, so curl, git, and npm reach them without a prompt and any other host is asked in Manual mode and reviewed by the classifier in auto mode" \
   '[ "$(sb .network.allowedDomains)" = "[\"github.com\",\"api.github.com\",\"registry.npmjs.org\",\"pypi.org\",\"files.pythonhosted.org\"]" ]'
+it "it lets commands bind local ports, because a development server and tests that start one fail with EPERM on macOS otherwise; the accepted cost is that a command can also connect to any service on localhost and listen beyond loopback, and the key does nothing on Linux" \
+  '[ "$(sb .network.allowLocalBinding)" = true ]'
 it "it sets no other network key, so an unlisted host still reaches a human or the classifier instead of being refused outright" \
-  '[ "$(jq -c "[.sandbox.network|keys[]]" "$tpl")" = "[\"allowedDomains\"]" ]'
+  '[ "$(jq -c "[.sandbox.network|keys[]]" "$tpl")" = "[\"allowLocalBinding\",\"allowedDomains\"]" ]'
 it "it denies reading .env and every .env.* file in the sandbox, including names no rule lists" \
   '[ "$(sb .filesystem.denyRead)" = "[\"**/.env\",\"**/.env.*\"]" ]'
 it "it leaves .envrc readable, because direnv config is meant to be read and secrets belong in .env" \
   '[ "$(jq "[.sandbox.filesystem.denyRead[]|select(test(\"\\\\.env\\\\*\"))]|length" "$tpl")" = 0 ]'
 it "it lets the sandbox read .env.example again, because it holds names, not values, and the code needs it" \
   '[ "$(sb .filesystem.allowRead)" = "[\"**/.env.example\"]" ]'
-it "it adds no write paths, because the repository, the temp directory, and the .claude settings are covered by the defaults" \
-  '[ "$(jq -c "[.sandbox.filesystem|keys[]]" "$tpl")" = "[\"allowRead\",\"denyRead\"]" ]'
+it "outside the repository and the temp directory it opens only the uv and npm caches for writing, because both tools fail without them; the accepted cost is that a command can plant code in a cache other projects share, which then runs outside the sandbox when a human or another project uses it" \
+  '[ "$(sb .filesystem.allowWrite)" = "[\"~/.cache/uv\",\"~/.npm\"]" ]'
+it "it sets no other filesystem key, because the defaults already keep the .claude settings unwritable" \
+  '[ "$(jq -c "[.sandbox.filesystem|keys[]]" "$tpl")" = "[\"allowRead\",\"allowWrite\",\"denyRead\"]" ]'
 for form in "git switch *" "git checkout *" "git pull *" "git fetch *" "git push *" "git stash *" "git merge *" "git rebase *" "git reset *"; do
   it "$form runs outside the sandbox when run alone, because inside it git cannot rewrite protected files and a switch half-succeeds with exit 0" \
     'excluded "$form"'
 done
 it "gh runs outside the sandbox, because it fails TLS verification under the macOS sandbox" 'excluded "gh *"'
+it "supabase runs outside the sandbox, because it needs the Docker socket, and no rule allows it, so the permission mode decides every call, including ones that reset or push a database; the accepted cost is that supabase can read .env and write anywhere, past the sandbox denies" \
+  'excluded "supabase *" && ! matched "supabase start" && ! matched "supabase db reset" && ! matched "supabase db push"'
 for cmd in ssh scp rsync sftp; do
   it "$cmd runs outside the sandbox, where it works at all, and still asks a human every time" 'excluded "$cmd *" && in_layer ask "Bash($cmd *)"'
 done
-it "no excluded command is an interpreter, shell, or file writer, which would carry any write out of the sandbox" \
-  '[ "$(jq "[.sandbox.excludedCommands[] | select(test(\"^(git|gh|ssh|scp|rsync|sftp) \") | not)] | length" "$tpl")" = 0 ]'
+it "the excluded commands are only git, gh, supabase, and the remote copy tools, so no interpreter or shell, which would run any code out of the sandbox, is among them" \
+  '[ "$(jq "[.sandbox.excludedCommands[] | select(test(\"^(git|gh|supabase|ssh|scp|rsync|sftp) \") | not)] | length" "$tpl")" = 0 ]'
 it "git commands that only read or commit stay inside the sandbox" '! excluded "git commit *" && ! excluded "git add *" && ! excluded "git status *"'
 
 finish

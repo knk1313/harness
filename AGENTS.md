@@ -47,10 +47,10 @@ Change `templates/` and `.claude/settings.json` only when the task is about them
 
 `permissions` in `.claude/settings.json` decide what git commands run; where this text and the settings disagree, the settings win. Do not work around a rule with another spelling such as `git -C`.
 
-- Allowed, no prompt: `status`, `diff`, `log`, `branch`, `add`, `commit`, `checkout`, `switch`, `clone`, `stash`. Commit in small units, one kind of change per commit
+- Allowed, no prompt: `status`, `diff`, `log`, `branch`, `add`, `commit`, `checkout -b`, `switch`, `clone`, `stash`. Use `switch` to change branches. Commit in small units, one kind of change per commit
 - Asked in Manual and auto mode alike, a human approves each time: `branch` with `-D`, `-d`, `--delete`, `-f`, `--force`, `-m`, or `-M` right after it, `stash drop`, and `stash clear`. An unattended run stops here, so leave these to a human
-- Left to the permission mode (Manual asks a human, auto lets the classifier review it): `push` to a working branch, `fetch`, `pull`, `reset`, `rebase`, `merge`, `clean`, `submodule`, and `gh`
-- Denied: force push, deleting remote branches, pushing to `main` or `master`, `checkout --`, `checkout <rev> -- <path>`, and `checkout .` (they discard changes)
+- Left to the permission mode (Manual asks a human, auto lets the classifier review it): other forms of `checkout`, `push` to a working branch, `fetch`, `pull`, `reset`, `rebase`, `merge`, `clean`, `submodule`, and `gh`
+- Denied: force push, deleting remote branches, pushing to `main` or `master`, `checkout --`, `checkout <rev> -- <path>`, `checkout .`, `checkout` with `-f` or `--force`, and `switch` with `-f`, `--force`, or `--discard-changes` (they discard changes)
 
 Do not push or create a PR unless a human asks; a request to finish the work up to a PR is that request. Do not merge a PR unless a human asks for that PR.
 

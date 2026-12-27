@@ -7,7 +7,7 @@
       "Bash(git branch *)",
       "Bash(git add *)",
       "Bash(git commit *)",
-      "Bash(git checkout *)",
+      "Bash(git checkout -b *)",
       "Bash(git switch *)",
       "Bash(git clone *)",
       "Bash(git stash *)",
@@ -83,6 +83,16 @@
       "Bash(git checkout -- *)",
       "Bash(git checkout .)",
       "Bash(git checkout * -- *)",
+      "Bash(git checkout -f*)",
+      "Bash(git checkout * -f*)",
+      "Bash(git checkout --force*)",
+      "Bash(git checkout * --force*)",
+      "Bash(git switch -f*)",
+      "Bash(git switch * -f*)",
+      "Bash(git switch --force*)",
+      "Bash(git switch * --force*)",
+      "Bash(git switch --discard-changes*)",
+      "Bash(git switch * --discard-changes*)",
       "Bash(find * -delete*)",
       "Bash(find * -exec rm*)",
       "Bash(find * -execdir*)",
@@ -164,7 +174,8 @@
       "ssh *",
       "scp *",
       "rsync *",
-      "sftp *"
+      "sftp *",
+      "supabase *"
     ],
     "network": {
       "allowedDomains": [
@@ -173,9 +184,14 @@
         "registry.npmjs.org",
         "pypi.org",
         "files.pythonhosted.org"
-      ]
+      ],
+      "allowLocalBinding": true
     },
     "filesystem": {
+      "allowWrite": [
+        "~/.cache/uv",
+        "~/.npm"
+      ],
       "denyRead": [
         "**/.env",
         "**/.env.*"
