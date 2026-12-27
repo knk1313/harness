@@ -122,6 +122,9 @@ done
 for c in "git switch -f main" "git switch main -f" "git switch --force main" "git switch main --force" "git switch --discard-changes main" "git switch main --discard-changes"; do
   it "$c is denied, because it discards uncommitted changes and git switch is allowed without a prompt" 'matched "$c" deny'
 done
+for c in "git switch -qf main" "git switch --disc main" "git checkout -b x -qf"; do
+  it "limit: $c is still allowed and discards uncommitted changes, because only the usual spellings are denied and chasing bundled or shortened options never ends" 'matched "$c" allow && ! matched "$c" deny'
+done
 for c in "git switch main" "git switch -c feat/x" "git switch -c fix/a-f" "git switch -"; do
   it "$c stays allowed, because git refuses a switch that would overwrite uncommitted changes" 'matched "$c" allow && ! matched "$c" deny'
 done
@@ -224,7 +227,7 @@ it "it leaves .envrc readable, because direnv config is meant to be read and sec
   '[ "$(jq "[.sandbox.filesystem.denyRead[]|select(test(\"\\\\.env\\\\*\"))]|length" "$tpl")" = 0 ]'
 it "it lets the sandbox read .env.example again, because it holds names, not values, and the code needs it" \
   '[ "$(sb .filesystem.allowRead)" = "[\"**/.env.example\"]" ]'
-it "outside the repository and the temp directory it opens only the uv and npm caches for writing, because both tools fail without them; the accepted cost is that a command can alter a cache other projects share" \
+it "outside the repository and the temp directory it opens only the uv and npm caches for writing, because both tools fail without them; the accepted cost is that a command can plant code in a cache other projects share, which then runs outside the sandbox when a human or another project uses it" \
   '[ "$(sb .filesystem.allowWrite)" = "[\"~/.cache/uv\",\"~/.npm\"]" ]'
 it "it sets no other filesystem key, because the defaults already keep the .claude settings unwritable" \
   '[ "$(jq -c "[.sandbox.filesystem|keys[]]" "$tpl")" = "[\"allowRead\",\"allowWrite\",\"denyRead\"]" ]'
@@ -233,12 +236,12 @@ for form in "git switch *" "git checkout *" "git pull *" "git fetch *" "git push
     'excluded "$form"'
 done
 it "gh runs outside the sandbox, because it fails TLS verification under the macOS sandbox" 'excluded "gh *"'
-it "supabase runs outside the sandbox, because it needs the Docker socket, and no rule allows it, so the permission mode decides every call, including ones that reset or push a database" \
+it "supabase runs outside the sandbox, because it needs the Docker socket, and no rule allows it, so the permission mode decides every call, including ones that reset or push a database; the accepted cost is that supabase can read .env and write anywhere, past the sandbox denies" \
   'excluded "supabase *" && ! matched "supabase start" && ! matched "supabase db reset" && ! matched "supabase db push"'
 for cmd in ssh scp rsync sftp; do
   it "$cmd runs outside the sandbox, where it works at all, and still asks a human every time" 'excluded "$cmd *" && in_layer ask "Bash($cmd *)"'
 done
-it "no excluded command is an interpreter, shell, or file writer, which would carry any write out of the sandbox" \
+it "the excluded commands are only git, gh, supabase, and the remote copy tools, so no interpreter or shell, which would run any code out of the sandbox, is among them" \
   '[ "$(jq "[.sandbox.excludedCommands[] | select(test(\"^(git|gh|supabase|ssh|scp|rsync|sftp) \") | not)] | length" "$tpl")" = 0 ]'
 it "git commands that only read or commit stay inside the sandbox" '! excluded "git commit *" && ! excluded "git add *" && ! excluded "git status *"'
 

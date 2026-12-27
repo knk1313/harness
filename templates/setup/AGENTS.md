@@ -58,6 +58,9 @@ Neither stops the following.
 
 - In `bypassPermissions` mode, `ask` is skipped. Do not use it
 - Other spellings such as `git -C . push` do not match a rule, so the permission mode decides them and the `main` and force denies do not apply
+- Bundled or shortened options such as `git switch -qf` pass the force denies and discard uncommitted changes. Do not use them
+- Code planted in the uv and npm caches (`~/.cache/uv`, `~/.npm`), which later runs outside the sandbox when a human or another project uses it
+- `supabase` runs outside the sandbox, so it can read `.env` and write anywhere; the permission mode decides each call
 - `git push` or `git push origin HEAD` while on `main` does not name the branch, so no deny matches. Work on a branch, and protect `main` on GitHub
 - The contents of project code that tests or checks run, within the repository
 - Secret files under other names than `.env` and `.env.*` (`.env.local` is covered; `secrets.json` is listed for the tools). Keep real secrets out of the repository
