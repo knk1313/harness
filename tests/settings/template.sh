@@ -106,6 +106,25 @@ it "git checkout -- and git checkout . are denied" \
   'in_layer deny "Bash(git checkout -- *)" && in_layer deny "Bash(git checkout .)"'
 it "git checkout <rev> -- <path> is denied, because it discards uncommitted changes without a prompt and runs outside the sandbox" \
   'in_layer deny "Bash(git checkout * -- *)"'
+it "git checkout -b is the only allowed form of git checkout, because creating a branch without force keeps uncommitted changes" \
+  'in_layer allow "Bash(git checkout -b *)" && [ "$(jq "[.permissions.allow[]|select(startswith(\"Bash(git checkout\"))]|length" "$tpl")" = 1 ]'
+for c in "git checkout main" "git checkout src/a.ts" "git checkout HEAD src/a.ts"; do
+  it "$c matches no rule, because a rule cannot tell a branch from a path whose changes would be discarded, so the permission mode decides it" '! matched "$c"'
+done
+it "an older template's git checkout allow is retired, so setup narrows it in repositories that already have it" \
+  'jq -e ".permissions.allow | index(\"Bash(git checkout *)\") != null" "$root/templates/setup/retired.json" >/dev/null'
+for c in "git checkout -f" "git checkout -f main" "git checkout main -f" "git checkout --force main" "git checkout -b x -f" "git checkout -b x --force main"; do
+  it "$c is denied, because it discards uncommitted changes, even next to -b, which is allowed without a prompt" 'matched "$c" deny'
+done
+for c in "git checkout -b feat/x" "git checkout -b fix/a-f origin/main"; do
+  it "$c stays allowed, because the force denies must not catch a branch name" 'matched "$c" allow && ! matched "$c" deny'
+done
+for c in "git switch -f main" "git switch main -f" "git switch --force main" "git switch main --force" "git switch --discard-changes main" "git switch main --discard-changes"; do
+  it "$c is denied, because it discards uncommitted changes and git switch is allowed without a prompt" 'matched "$c" deny'
+done
+for c in "git switch main" "git switch -c feat/x" "git switch -c fix/a-f" "git switch -"; do
+  it "$c stays allowed, because git refuses a switch that would overwrite uncommitted changes" 'matched "$c" allow && ! matched "$c" deny'
+done
 
 for c in "git push origin main --tags" "git push origin main --no-verify" "git push origin main feat/x" "git push origin master --tags" "git push origin HEAD:main --tags" "git push origin refs/heads/main" "git push origin HEAD:refs/heads/main" "git push origin refs/heads/master --tags" \
   "git push -uf origin feat/x" "git push origin -uf feat/x" "git push -d origin feat/x" "git push origin -d feat/x" "git push --mirror" "git push origin --mirror" "git push --prune origin" "git push origin --prune" "git push --all" "git push origin --all"; do
