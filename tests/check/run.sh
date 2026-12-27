@@ -208,16 +208,24 @@ skiplist="$root/scripts/check/skip.json"
 it "skip.json holds only ask rules, and none the template still has, so each rule lives in one place" \
   'jq -e --slurpfile t "$root/templates/setup/settings.json" "(.permissions | keys) == [\"ask\"] and (.permissions.ask - (.permissions.ask - (\$t[0].permissions | [.[][]])) == [])" "$skiplist" >/dev/null'
 older='["kill *","killall *","pkill *","open *","curl *","wget *","export *","pnpm *","yarn *","bun test *--preload*"]'
-it "skip.json holds every ask rule the template retired, except the older ones that checks may run, so dropping an ask never lets the runner start that command unseen" \
-  'jq -e --argjson older "$older" --slurpfile r "$root/templates/setup/retired.json" "(.permissions.ask | sort) == (\$r[0].permissions.ask - (\$older | map(\"Bash(\" + . + \")\")) | sort)" "$skiplist" >/dev/null'
-for c in "rm x" "mv a b" "git push origin x" "git pull" "git reset --hard" "git clean -fd" "gh pr merge 1" "docker rm x" "npm install" "pip install x" "yarn" "brew install x"; do
+spellings='["python -m pip install *","python3 -m pip install *","uv pip install *"]'
+it "skip.json holds every ask rule the template retired, except the older ones that checks may run, and other spellings of pip install that the template never had, so dropping an ask never lets the runner start that command unseen" \
+  'jq -e --argjson older "$older" --argjson spellings "$spellings" --slurpfile r "$root/templates/setup/retired.json" "def rules: map(\"Bash(\" + . + \")\"); (.permissions.ask | sort) == (\$r[0].permissions.ask - (\$older | rules) + (\$spellings | rules) | sort)" "$skiplist" >/dev/null'
+for c in "rm x" "mv a b" "git push origin x" "git pull" "git reset --hard" "git clean -fd" "gh pr merge 1" "docker rm x" "npm install" "pip install x" "uv pip install x" "python -m pip install x" "python3 -m pip install x" "yarn" "brew install x"; do
   repo=$(newrepo "| Tests | \`$c\` |")
   fakebin="$work/skipbin"; mkdir -p "$fakebin"
-  for t in gh docker pip yarn brew npm; do printf '#!/bin/sh\nexit 0\n' > "$fakebin/$t"; chmod +x "$fakebin/$t"; done
+  for t in gh docker pip uv python python3 yarn brew npm; do printf '#!/bin/sh\nexit 0\n' > "$fakebin/$t"; chmod +x "$fakebin/$t"; done
   oldpath=$PATH; PATH="$fakebin:$PATH"; check "$repo"; PATH=$oldpath
   it "it skips $c although the template leaves it to the permission mode, because the runner starts it itself and neither a human nor the classifier would see it" \
     'has "0 passed, 0 failed, 1 skipped" && echo "$out" | grep -q "needs approval"'
 done
+
+repo=$(newrepo '| Tests | `true` (dev dependencies: `uv pip install -r requirements-dev.txt`) |')
+fakebin="$work/uvbin"; mkdir -p "$fakebin"
+printf '#!/bin/sh\ntouch installed\nexit 2\n' > "$fakebin/uv"; chmod +x "$fakebin/uv"
+oldpath=$PATH; PATH="$fakebin:$PATH"; check "$repo"; PATH=$oldpath
+it "it does not install, or report as a failed check, the dependencies that a note after a check names" \
+  '[ "$code" = 0 ] && has "1 passed, 0 failed, 1 skipped" && [ ! -e "$repo/installed" ]'
 
 group "実行と出力"
 repo=$(newrepo '| Tests | `false` |' '| Lint | `[ -f AGENTS.md ]` |' '| Build | `exit 3` |' '| Check | `no-such-tool-xyz` |')
