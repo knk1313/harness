@@ -164,7 +164,8 @@
       "ssh *",
       "scp *",
       "rsync *",
-      "sftp *"
+      "sftp *",
+      "supabase *"
     ],
     "network": {
       "allowedDomains": [
@@ -173,9 +174,14 @@
         "registry.npmjs.org",
         "pypi.org",
         "files.pythonhosted.org"
-      ]
+      ],
+      "allowLocalBinding": true
     },
     "filesystem": {
+      "allowWrite": [
+        "~/.cache/uv",
+        "~/.npm"
+      ],
       "denyRead": [
         "**/.env",
         "**/.env.*"

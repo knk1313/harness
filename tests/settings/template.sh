@@ -195,26 +195,32 @@ it "it does not fail when the sandbox is unavailable, so setup does not lock out
   '[ "$(sb .failIfUnavailable)" = null ]'
 it "it allows only GitHub and the main package registries, so curl, git, and npm reach them without a prompt and any other host is asked in Manual mode and reviewed by the classifier in auto mode" \
   '[ "$(sb .network.allowedDomains)" = "[\"github.com\",\"api.github.com\",\"registry.npmjs.org\",\"pypi.org\",\"files.pythonhosted.org\"]" ]'
+it "it lets commands bind local ports, because a development server and tests that start one fail with EPERM on macOS otherwise; the accepted cost is that a command can also connect to any service on localhost and listen beyond loopback, and the key does nothing on Linux" \
+  '[ "$(sb .network.allowLocalBinding)" = true ]'
 it "it sets no other network key, so an unlisted host still reaches a human or the classifier instead of being refused outright" \
-  '[ "$(jq -c "[.sandbox.network|keys[]]" "$tpl")" = "[\"allowedDomains\"]" ]'
+  '[ "$(jq -c "[.sandbox.network|keys[]]" "$tpl")" = "[\"allowLocalBinding\",\"allowedDomains\"]" ]'
 it "it denies reading .env and every .env.* file in the sandbox, including names no rule lists" \
   '[ "$(sb .filesystem.denyRead)" = "[\"**/.env\",\"**/.env.*\"]" ]'
 it "it leaves .envrc readable, because direnv config is meant to be read and secrets belong in .env" \
   '[ "$(jq "[.sandbox.filesystem.denyRead[]|select(test(\"\\\\.env\\\\*\"))]|length" "$tpl")" = 0 ]'
 it "it lets the sandbox read .env.example again, because it holds names, not values, and the code needs it" \
   '[ "$(sb .filesystem.allowRead)" = "[\"**/.env.example\"]" ]'
-it "it adds no write paths, because the repository, the temp directory, and the .claude settings are covered by the defaults" \
-  '[ "$(jq -c "[.sandbox.filesystem|keys[]]" "$tpl")" = "[\"allowRead\",\"denyRead\"]" ]'
+it "outside the repository and the temp directory it opens only the uv and npm caches for writing, because both tools fail without them; the accepted cost is that a command can alter a cache other projects share" \
+  '[ "$(sb .filesystem.allowWrite)" = "[\"~/.cache/uv\",\"~/.npm\"]" ]'
+it "it sets no other filesystem key, because the defaults already keep the .claude settings unwritable" \
+  '[ "$(jq -c "[.sandbox.filesystem|keys[]]" "$tpl")" = "[\"allowRead\",\"allowWrite\",\"denyRead\"]" ]'
 for form in "git switch *" "git checkout *" "git pull *" "git fetch *" "git push *" "git stash *" "git merge *" "git rebase *" "git reset *"; do
   it "$form runs outside the sandbox when run alone, because inside it git cannot rewrite protected files and a switch half-succeeds with exit 0" \
     'excluded "$form"'
 done
 it "gh runs outside the sandbox, because it fails TLS verification under the macOS sandbox" 'excluded "gh *"'
+it "supabase runs outside the sandbox, because it needs the Docker socket, and no rule allows it, so the permission mode decides every call, including ones that reset or push a database" \
+  'excluded "supabase *" && ! matched "supabase start" && ! matched "supabase db reset" && ! matched "supabase db push"'
 for cmd in ssh scp rsync sftp; do
   it "$cmd runs outside the sandbox, where it works at all, and still asks a human every time" 'excluded "$cmd *" && in_layer ask "Bash($cmd *)"'
 done
 it "no excluded command is an interpreter, shell, or file writer, which would carry any write out of the sandbox" \
-  '[ "$(jq "[.sandbox.excludedCommands[] | select(test(\"^(git|gh|ssh|scp|rsync|sftp) \") | not)] | length" "$tpl")" = 0 ]'
+  '[ "$(jq "[.sandbox.excludedCommands[] | select(test(\"^(git|gh|supabase|ssh|scp|rsync|sftp) \") | not)] | length" "$tpl")" = 0 ]'
 it "git commands that only read or commit stay inside the sandbox" '! excluded "git commit *" && ! excluded "git add *" && ! excluded "git status *"'
 
 finish

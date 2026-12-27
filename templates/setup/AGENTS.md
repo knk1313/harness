@@ -47,9 +47,9 @@ Do not push or create a PR unless a human asks; a request to finish the work up 
 
 The sandbox confines every Bash command and its child processes at the OS level.
 
-- Writes stay in the repository and the temp directory, and `.claude` settings cannot be written
+- Writes stay in the repository, the temp directory, and the uv and npm caches (`~/.cache/uv`, `~/.npm`), and `.claude` settings cannot be written
 - No `.env` or `.env.*` file can be read except `.env.example` (`.envrc` stays readable), and the `Read` denies also block shell reads, so `head`, `less`, or a script cannot open those files either
-- Network goes only to the hosts in `sandbox.network.allowedDomains`; any other host is asked in Manual mode and reviewed by the classifier in auto mode
+- Network goes only to the hosts in `sandbox.network.allowedDomains`; any other host is asked in Manual mode and reviewed by the classifier in auto mode. On macOS, commands can also listen on local ports and connect to any service on localhost
 - It does not cover the Write and Edit tools, which follow the rules
 
 The rules name each risky program once, in its usual spelling (`python3 -c`, `cat *.env`). Other spellings (`/usr/bin/python3 -c`, `bash -lc`) are left to the sandbox rather than listed one by one.
@@ -62,7 +62,7 @@ Neither stops the following.
 - The contents of project code that tests or checks run, within the repository
 - Secret files under other names than `.env` and `.env.*` (`.env.local` is covered; `secrets.json` is listed for the tools). Keep real secrets out of the repository
 - Where the sandbox cannot start (native Windows), commands run unsandboxed and only the rules apply, so other spellings, `curl`, and `wget` go unchecked. Use WSL2 there
-- The commands in `sandbox.excludedCommands` (git, `gh`, `ssh` and the like) run outside the sandbox only when run alone. Chained with other commands (`&&`), they stay inside, and git can leave files half switched with exit 0. Run them alone
+- The commands in `sandbox.excludedCommands` (git, `gh`, `ssh`, `supabase` and the like) run outside the sandbox only when run alone. Chained with other commands (`&&`), they stay inside, and git can leave files half switched with exit 0. Run them alone
 - In an untrusted workspace, `allow` is ignored. Open the repository once and trust it
 
 ## Documentation
