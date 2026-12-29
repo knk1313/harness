@@ -53,7 +53,7 @@ read_rows() {
     gsub(/[^a-z0-9]+/, " ", w)
     if ((" " w " ") ~ / (deploy|deploys|deployment|publish|release|install) / || index(p, "デプロイ") || index(p, "公開") || index(p, "リリース")) return 0
     gsub(/雛型|ひな型/, "", p)
-    if (index(p, "テスト") || index(p, "型") || index(p, "構文") || index(p, "検査") || index(p, "ビルド")) return 1
+    if (index(p, "テスト") || index(p, "型") || index(p, "構文") || index(p, "検査") || index(p, "検証") || index(p, "読めるか") || index(p, "ビルド")) return 1
     n = split(w, a, " ")
     for (i = 1; i <= n; i++)
       if (a[i] ~ /^(test|tests|testing|unittest|unittests|lint|lints|linting|linter|type|types|typecheck|typechecks|typechecking|syntax|valid|validate|validates|validation|validity|check|checks|checking|build|builds|building)$/) return 1

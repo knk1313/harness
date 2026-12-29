@@ -65,15 +65,15 @@ check "$repo"
 it "without a header it knows, it takes the first column as the purpose and the second as the command" 'has "$(line ok Tests true)"'
 
 group "検査とみなす行"
-for p in "Tests" "Unit test" "LINT" "Type check" "Typecheck" "Script syntax" "JSON validity" "Plugin validation" "Validate" "Checks" "Build (includes type check)" "テスト" "型の確認" "構文" "lintと検査" "ビルド"; do
+for p in "Tests" "Unit test" "LINT" "Type check" "Typecheck" "Script syntax" "JSON validity" "Plugin validation" "Validate" "Checks" "Build (includes type check)" "テスト" "型の確認" "構文" "lintと検査" "ビルド" "プラグインの検証" "設定のJSONが読めるかの確認"; do
   repo=$(newrepo "| $p | \`true\` |")
   check "$repo"
   it "it runs a row whose purpose is: $p" 'has "$(line ok "$p" true)"'
 done
-for p in "Install" "Run" "Dev server" "Format" "Try the commands" "Verify" "Deploy the latest" "Contest entry" "Checkout" "Rebuild cache" "Prototype" "起動" "Run from \`build/\`"; do
+for p in "Install" "Run" "Dev server" "Format" "Try the commands" "Verify" "Deploy the latest" "Contest entry" "Checkout" "Rebuild cache" "Prototype" "起動" "動作の確認" "Run from \`build/\`"; do
   repo=$(newrepo "| $p | \`false\` |")
   check "$repo"
-  it "it does not run or report a row whose purpose is only: $p (words are matched whole, and ambiguous words such as Verify and words inside code are left out)" \
+  it "it does not run or report a row whose purpose is only: $p (words are matched whole, and ambiguous words such as Verify and 確認 alone, and words inside code, are left out)" \
     '[ "$code" = 2 ] && [ "$out" = "$(printf "検査の行がない: %s\n0 passed, 0 failed, 0 skipped" "$repo/AGENTS.md")" ]'
 done
 
