@@ -47,6 +47,13 @@ read_rows() {
     if (!ccol) { ccol = 2; dcol = 0 }
     for (pcol = 1; pcol == ccol || pcol == dcol; ) pcol++
   }
+  function place(s) {
+    if (!match(s, /[Rr]un [A-Za-z ]*in `[^`]+\/`/) && !match(s, /`[^`]+\/` *(の中)?で(、?すべて)?実行/)) return ""
+    s = substr(s, RSTART, RLENGTH)
+    sub(/^[^`]*`/, "", s)
+    sub(/`.*$/, "", s)
+    return s
+  }
   function prose(s) { gsub(/`[^`]*`/, " ", s); return s }
   function is_check(p,    w, a, i, n) {
     w = tolower(p)
@@ -86,7 +93,7 @@ read_rows() {
     next
   }
   !section { next }
-  !/^ *\|/ { if (rowno) exit; next }
+  !/^ *\|/ { if (rowno) exit; if (!base) base = place($0); next }
   {
     rowno++
     if (rowno == 1) { columns(); next }
@@ -95,7 +102,8 @@ read_rows() {
     p = f[pcol]
     cell = f[ccol]
     dir = ""
-    if (dcol && match(f[dcol], /^`[^`]+`/)) dir = trim(substr(f[dcol], 2, RLENGTH - 2))
+    if (dcol) { if (match(f[dcol], /^`[^`]+`/)) dir = trim(substr(f[dcol], 2, RLENGTH - 2)) }
+    else if (tolower(p) !~ / root/ && !index(p, "ルート")) dir = base
     what = prose(p)
     if (ccol < pcol) what = what " " cell
     if (!is_check(what)) next

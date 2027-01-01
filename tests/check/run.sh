@@ -64,6 +64,26 @@ printf '## Commands\n\n| Task | How |\n| --- | --- |\n| Tests | `true` |\n' > "$
 check "$repo"
 it "without a header it knows, it takes the first column as the purpose and the second as the command" 'has "$(line ok Tests true)"'
 
+repo=$(newrepo); mkdir "$repo/web"
+table='| Purpose | Command |\n| --- | --- |\n| Tests | `[ ! -e AGENTS.md ]` |\n| Scripts test (run at the repository root) | `[ -e AGENTS.md ]` |\n'
+for s in 'All commands run in `web/`.' 'Run these in `web/` (Vite).' 'どれも`web/`で実行する。' 'すべて `web/` の中で実行する。'; do
+  printf "## Commands\n\n%s\n\n$table" "$s" > "$repo/AGENTS.md"
+  check "$repo"
+  it "without a place column, it runs the commands in the directory that the sentence before the table gives, except a row whose purpose says the root: $s" \
+    'has "$(line ok Tests "cd web/ && [ ! -e AGENTS.md ]")" && has "$(line ok "Scripts test (run at the repository root)" "[ -e AGENTS.md ]")"'
+done
+for s in 'Work from the repository root. The package is in `web/`.' 'リポジトリのルートで実行する。画面（`web/`）も同じ場所にある。' 'サーバーは `api/`、画面は `web/` で行う。'; do
+  printf '## Commands\n\n%s\n\n| Purpose | Command |\n| --- | --- |\n| Tests | `[ -e AGENTS.md ]` |\n' "$s" > "$repo/AGENTS.md"
+  check "$repo"
+  it "a directory that the sentence only mentions does not move the commands from the root: $s" 'has "$(line ok Tests "[ -e AGENTS.md ]")"'
+done
+printf '## Commands\n\nRun these in `web/`.\n\n| Purpose | Directory | Command |\n| --- | --- | --- |\n| Tests | the root | `[ -e AGENTS.md ]` |\n' > "$repo/AGENTS.md"
+check "$repo"
+it "a place column wins over the sentence before the table" 'has "$(line ok Tests "[ -e AGENTS.md ]")"'
+printf '## Commands\n\nRun these in `gone/`.\n\n| Purpose | Command |\n| --- | --- |\n| Tests | `true` |\n' > "$repo/AGENTS.md"
+check "$repo"
+it "it skips the command when the directory in the sentence does not exist" 'has "$(line skip Tests "cd gone/ && true" "(no directory: gone/)")"'
+
 group "検査とみなす行"
 for p in "Tests" "Unit test" "LINT" "Type check" "Typecheck" "Script syntax" "JSON validity" "Plugin validation" "Validate" "Checks" "Build (includes type check)" "テスト" "型の確認" "構文" "lintと検査" "ビルド" "プラグインの検証" "設定のJSONが読めるかの確認"; do
   repo=$(newrepo "| $p | \`true\` |")
